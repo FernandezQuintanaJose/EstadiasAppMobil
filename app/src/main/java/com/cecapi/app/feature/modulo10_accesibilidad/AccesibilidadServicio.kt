@@ -90,6 +90,7 @@ class AccesibilidadServicio : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        RecordatorioAccesibilidad.encendido(this)
         // La configuración base vive en res/xml/accessibility_service_config.xml; aquí solo se asegura
         // lo que hace falta para la exploración táctil, sin depender de que el XML cambie.
         serviceInfo?.let { info ->
@@ -129,6 +130,12 @@ class AccesibilidadServicio : AccessibilityService() {
     }
 
     override fun onInterrupt() = Unit
+
+    /** Android lo llama cuando la persona apaga el servicio; si el teléfono fuerza la detención, no. */
+    override fun onUnbind(intent: Intent?): Boolean {
+        RecordatorioAccesibilidad.apagadoPorLaPersona(this)
+        return super.onUnbind(intent)
+    }
 
     /**
      * Botones de volumen: abajo dos veces lee el texto visible; arriba dos veces describe solo las

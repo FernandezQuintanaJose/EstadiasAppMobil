@@ -39,6 +39,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     private val voiceEngine: VoiceEngine,
     private val sessionRepository: ServicioDeCuentas,
     private val permisosModuloDao: PermisosModuloDao,
@@ -107,7 +108,10 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             // El estado de la conexión solo se menciona cuando hay un problema.
             val online = connectivityObserver.observe().first()
-            voiceEngine.speak(welcomeMessage() + if (online) "" else " $OFFLINE_NOTICE")
+            val avisoAccesibilidad = com.cecapi.app.feature.modulo10_accesibilidad.RecordatorioAccesibilidad.aviso(appContext)
+            voiceEngine.speak(
+                welcomeMessage() + (if (online) "" else " $OFFLINE_NOTICE") + (avisoAccesibilidad?.let { " $it" } ?: ""),
+            )
         }
         viewModelScope.launch {
             var wasOnline: Boolean? = null
