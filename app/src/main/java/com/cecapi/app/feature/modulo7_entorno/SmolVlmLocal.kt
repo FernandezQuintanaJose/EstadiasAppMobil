@@ -69,15 +69,18 @@ class SmolVlmLocal @Inject constructor(
     /** False si este teléfono no puede correr el modelo o aún no lo tiene: quien describe usa entonces el detector. */
     val disponible: Boolean get() = bibliotecaCargada && descarga.listo()
 
-    private val bibliotecaCargada: Boolean by lazy {
+    /** El procesador nunca podrá correr la IA (no depende de la red ni de un error pasajero). */
+    private val procesadorNoSirve: Boolean by lazy {
         // La IA está compilada para arm64-v8a (teléfonos) y x86_64 (emuladores).
-        if (Build.SUPPORTED_ABIS.none { it == "arm64-v8a" || it == "x86_64" }) {
-            Log.i(TAG, "La IA local no está compilada para este procesador.")
-            false
-        } else if (Build.SUPPORTED_ABIS.first() == "arm64-v8a" &&
-            !ProcesadorCompatible.admiteModeloLocal(runCatching { File("/proc/cpuinfo").readText() }.getOrDefault(""))
-        ) {
-            Log.i(TAG, "Este procesador no tiene las instrucciones que pide la IA local; se usa el detector.")
+        Build.SUPPORTED_ABIS.none { it == "arm64-v8a" || it == "x86_64" } ||
+            (Build.SUPPORTED_ABIS.first() == "arm64-v8a" &&
+                !ProcesadorCompatible.admiteModeloLocal(runCatching { File("/proc/cpuinfo").readText() }.getOrDefault("")))
+    }
+
+    private val bibliotecaCargada: Boolean by lazy {
+        if (procesadorNoSirve) {
+            Log.i(TAG, "Este procesador no puede correr la IA local; se usa el detector.")
+            borrarModeloInutil()
             false
         } else {
             try {
@@ -92,6 +95,19 @@ class SmolVlmLocal @Inject constructor(
 
     /** La IA se puede intentar en este teléfono. */
     fun disponible(): Boolean = disponible
+
+    /**
+     * Versiones anteriores copiaban el modelo (~530 MB) también en teléfonos que no pueden usarlo. Aquí se libera ese
+     * espacio. Solo se llama cuando el procesador no sirve, así que nunca obliga a bajarlo de nuevo en uno compatible.
+     */
+    private fun borrarModeloInutil() {
+        alcance.launch(Dispatchers.IO) {
+            val carpeta = File(context.filesDir, "smolvlm")
+            if (carpeta.exists() && carpeta.deleteRecursively()) {
+                Log.i(TAG, "Liberé el espacio de la IA local, que este teléfono no puede usar.")
+            }
+        }
+    }
 
     /**
      * En un teléfono compatible sin el modelo, lo baja en segundo plano. Solo con una red sin límite de datos (wifi)
