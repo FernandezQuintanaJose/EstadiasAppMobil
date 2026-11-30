@@ -328,7 +328,9 @@ class EnvironmentRepository @Inject constructor(
                     fraseEscena(finales)
             }
 
-            val descripcion = descripcionBase
+            // En un teléfono que no puede correr la IA local, el área del CECAPI se dice también con la descripción
+            // del detector. Se espera aquí, antes de reciclar la foto que el reconocedor está leyendo.
+            val descripcion = conArea(areaJob?.await(), descripcionBase)
 
             bitmap.recycle()
 
