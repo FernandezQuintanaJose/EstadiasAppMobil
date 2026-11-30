@@ -99,18 +99,30 @@ object Politicas {
             listOf("Si estas políticas cambian, te las volveremos a mostrar y tendrás que aceptarlas de nuevo para seguir usando el asistente."),
         ),
     )
+
+    private val titulosDeTerminos = setOf("Qué es el asistente", "Tu cuenta", "Límites del asistente", "Cambios a estas políticas")
+
+    /** Las mismas partes, separadas para leerlas con dos botones. */
+    val terminos: List<ParteDePolitica> get() = partes.filter { it.titulo in titulosDeTerminos }
+    val privacidad: List<ParteDePolitica> get() = partes.filterNot { it.titulo in titulosDeTerminos }
 }
 
 /**
  * Reglas de la lectura de las políticas (sin interfaz, para poder probarlas): se avanza por partes y
  * leer es opcional. Para aceptar hay que marcar la casilla (18 años o más) y pulsar Aceptar.
  */
-class LectorDePoliticas(private val total: Int = Politicas.partes.size) {
+class LectorDePoliticas(private var total: Int = Politicas.partes.size) {
     var indice = 0
         private set
     var mayorDeEdad = false
 
     val esUltima: Boolean get() = indice == total - 1
+
+    /** Empieza a leer otro grupo de partes desde la primera, sin tocar la casilla. */
+    fun abrir(partes: Int) {
+        total = partes
+        indice = 0
+    }
 
     fun siguiente(): Boolean {
         if (esUltima) return false
@@ -126,5 +138,5 @@ class LectorDePoliticas(private val total: Int = Politicas.partes.size) {
 
     /** null si se puede aceptar; si no, la frase que explica qué falta. */
     fun faltaParaAceptar(): String? =
-        if (mayorDeEdad) null else "Para continuar, marca la casilla: tienes 18 años o más y aceptas los términos y el aviso de privacidad."
+        if (mayorDeEdad) null else "Para continuar, marca la casilla: tienes 18 años o más y aceptas los términos de uso y las políticas de privacidad."
 }

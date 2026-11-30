@@ -25,6 +25,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckBox
+import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Email
@@ -194,28 +196,24 @@ fun RegisterScreen(
             )
         }
 
-        // La confirmación de edad es un botón grande, no una casilla pequeña: se oye y se toca fácil.
-        BigBtn(
-            icon = if (uiState.esAdulto) Icons.Filled.Check else Icons.Filled.Person,
-            label = if (uiState.esAdulto) "Tengo 18 años o más" else "Confirmo que tengo 18 años o más",
-            sub = if (uiState.esAdulto) "Toca otra vez para quitarlo" else "La aplicación es solo para personas adultas",
-            variant = if (uiState.esAdulto) BigBtnVariant.Success else BigBtnVariant.Neutral,
-            onClick = { viewModel.onEsAdultoChange(!uiState.esAdulto) },
-            modifier = Modifier.padding(top = 24.dp),
-        )
-        // Términos y privacidad: se pueden leer antes de aceptar, y sin aceptarlos no se crea la cuenta.
+        // Primero se ofrece leer; sin marcar la casilla no se crea la cuenta.
         BigBtn(
             icon = Icons.Filled.Description,
-            label = "Leer términos de uso y privacidad",
+            label = "Leer términos de uso y políticas de privacidad",
             onClick = onVerPoliticas,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = 24.dp),
         )
+        // Una sola casilla grande (se oye y se toca fácil): mayoría de edad y aceptación.
+        val marcada = uiState.esAdulto && uiState.aceptaTerminos
         BigBtn(
-            icon = if (uiState.aceptaTerminos) Icons.Filled.Check else Icons.Filled.Person,
-            label = if (uiState.aceptaTerminos) "Acepto los términos y la privacidad" else "Acepto los términos de uso y la política de privacidad",
-            sub = if (uiState.aceptaTerminos) "Toca otra vez para quitarlo" else "Hace falta para crear la cuenta",
-            variant = if (uiState.aceptaTerminos) BigBtnVariant.Success else BigBtnVariant.Neutral,
-            onClick = { viewModel.onAceptaTerminosChange(!uiState.aceptaTerminos) },
+            icon = if (marcada) Icons.Filled.CheckBox else Icons.Filled.CheckBoxOutlineBlank,
+            label = "Tengo 18 años o más y acepto los términos de uso y las políticas de privacidad",
+            sub = if (marcada) "Marcada. Toca otra vez para quitarla" else "Sin marcar. Hace falta para crear la cuenta",
+            variant = if (marcada) BigBtnVariant.Success else BigBtnVariant.Neutral,
+            onClick = {
+                viewModel.onEsAdultoChange(!marcada)
+                viewModel.onAceptaTerminosChange(!marcada)
+            },
             modifier = Modifier.padding(top = 12.dp),
         )
 
