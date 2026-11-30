@@ -24,8 +24,8 @@ Si un archivo ya existe y su SHA-256 coincide, no se vuelve a descargar.
 
 | Archivo del release | Destino |
 | --- | --- |
-| `SmolVLM2-500M-Q8_0.gguf` | `app/src/main/assets/smolvlm/SmolVLM2-500M-Q8_0.gguf` |
-| `mmproj-SmolVLM2-500M-Q8_0.gguf` | `app/src/main/assets/smolvlm/mmproj-SmolVLM2-500M-Q8_0.gguf` |
+| `SmolVLM2-500M-Q8_0.gguf` | Lo baja el teléfono compatible a su carpeta privada (`files/smolvlm/`), con wifi |
+| `mmproj-SmolVLM2-500M-Q8_0.gguf` | Igual que el anterior |
 | `libsmolvlm_jni-arm64-v8a.so` | `app/src/main/jniLibs/arm64-v8a/libsmolvlm_jni.so` |
 | `libsmolvlm_jni-x86_64.so` | `app/src/main/jniLibs/x86_64/libsmolvlm_jni.so` |
 

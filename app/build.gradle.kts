@@ -84,8 +84,7 @@ android {
     }
 
     androidResources {
-        // Los GGUF se copian tal cual a filesDir; comprimirlos alarga la instalación y hace que
-        // AssetManager no pueda informar su tamaño para reanudar copias.
+        // El modelo de la IA local (.gguf) ya no va en assets: lo baja el teléfono compatible (DescargaModeloLocal).
         noCompress += "gguf"
     }
 
@@ -197,7 +196,7 @@ dependencies {
 }
 
 /**
- * Descarga los archivos grandes del motor de descripción desde el release de GitHub.
+ * Descarga las librerías nativas del motor de descripción desde el release de GitHub.
  *
  * No se guardan en el repositorio porque pesan ~600 MB y GitHub rechaza archivos de más de
  * 100 MB. El SHA-256 se verifica contra el archivo SHA256SUMS del release antes de mover
@@ -248,11 +247,8 @@ tasks.register("descargarMotor") {
             if (partes.size == 2) partes[1].removePrefix("*") to partes[0].lowercase() else null
         }.toMap()
 
+        // El modelo (.gguf, ~520 MB) ya no va en el APK: el teléfono compatible lo baja solo (DescargaModeloLocal).
         val destinos = mapOf(
-            "SmolVLM2-500M-Q8_0.gguf" to
-                rootProject.file("app/src/main/assets/smolvlm/SmolVLM2-500M-Q8_0.gguf"),
-            "mmproj-SmolVLM2-500M-Q8_0.gguf" to
-                rootProject.file("app/src/main/assets/smolvlm/mmproj-SmolVLM2-500M-Q8_0.gguf"),
             "libsmolvlm_jni-arm64-v8a.so" to
                 rootProject.file("app/src/main/jniLibs/arm64-v8a/libsmolvlm_jni.so"),
             "libsmolvlm_jni-x86_64.so" to

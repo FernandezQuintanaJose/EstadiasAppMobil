@@ -1,6 +1,8 @@
 package com.cecapi.app.feature.modulo7_entorno
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.SystemClock
@@ -24,7 +26,6 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import java.io.FileOutputStream
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -42,6 +43,9 @@ import kotlin.math.roundToInt
  * y se traduce en el teléfono con ML Kit. La primera traducción descarga el modelo de español una
  * sola vez; después funciona sin conexión. Si el traductor no está listo, se devuelve null y la
  * pantalla usa la descripción del detector local, siempre en español.
+ *
+ * El modelo ya no viene dentro del APK (pesaba ~520 MB y en un teléfono que no puede correrlo no servía). Solo un
+ * teléfono compatible lo baja una vez, con wifi, y mientras tanto se usa el detector (ver [DescargaModeloLocal]).
  */
 @Singleton
 class SmolVlmLocal @Inject constructor(
@@ -54,14 +58,16 @@ class SmolVlmLocal @Inject constructor(
     private var traductor: Translator? = null
 
     private var liberarPorInactividad: Job? = null
+    private val descarga = DescargaModeloLocal(File(context.filesDir, "smolvlm"))
+    private val descargando = AtomicBoolean(false)
 
     /** Último motivo por el que no se pudo describir, ya en español y listo para avisar. */
     @Volatile
     var ultimoMotivo: String? = null
         private set
 
-    /** False si este teléfono no puede correr el modelo: quien describe usa entonces el detector. */
-    val disponible: Boolean get() = bibliotecaCargada
+    /** False si este teléfono no puede correr el modelo o aún no lo tiene: quien describe usa entonces el detector. */
+    val disponible: Boolean get() = bibliotecaCargada && descarga.listo()
 
     private val bibliotecaCargada: Boolean by lazy {
         // La IA está compilada para arm64-v8a (teléfonos) y x86_64 (emuladores).
@@ -85,7 +91,45 @@ class SmolVlmLocal @Inject constructor(
     }
 
     /** La IA se puede intentar en este teléfono. */
-    fun disponible(): Boolean = bibliotecaCargada
+    fun disponible(): Boolean = disponible
+
+    /**
+     * En un teléfono compatible sin el modelo, lo baja en segundo plano. Solo con una red sin límite de datos (wifi)
+     * y con espacio de sobra: son ~520 MB. Si no se cumple, se intenta la próxima vez que se abra el Entorno.
+     */
+    private fun descargarSiHaceFalta() {
+        if (!bibliotecaCargada || descarga.listo()) return
+        if (!redSinLimite()) {
+            Log.i(TAG, "La IA local se bajará cuando haya wifi.")
+            return
+        }
+        val carpeta = context.filesDir
+        if (carpeta.usableSpace < descarga.bytesFaltantes() + ESPACIO_LIBRE_MINIMO) {
+            Log.i(TAG, "No hay espacio para bajar la IA local; se usa el detector.")
+            return
+        }
+        if (!descargando.compareAndSet(false, true)) return
+        alcance.launch(Dispatchers.IO) {
+            try {
+                val ok = descarga.descargar()
+                Log.i(TAG, if (ok) "IA local descargada y verificada." else "No pude bajar la IA local; se reintentará.")
+            } catch (t: Throwable) {
+                Log.i(TAG, "La descarga de la IA local se cortó: ${t.message}")
+            } finally {
+                descargando.set(false)
+            }
+        }
+    }
+
+    private fun redSinLimite(): Boolean = try {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val capacidades = cm?.getNetworkCapabilities(cm.activeNetwork)
+        capacidades != null &&
+            capacidades.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capacidades.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    } catch (t: Throwable) {
+        false
+    }
 
     /**
      * Empieza a descargar el traductor inglés-español en segundo plano. No usa la cámara ni el
@@ -111,6 +155,10 @@ class SmolVlmLocal @Inject constructor(
      */
     fun precargar() {
         if (!bibliotecaCargada) return
+        if (!descarga.listo()) {
+            descargarSiHaceFalta()
+            return
+        }
         alcance.launch(Dispatchers.IO) {
             candado.withLock {
                 try {
@@ -275,15 +323,13 @@ class SmolVlmLocal @Inject constructor(
 
     private suspend fun cargarModelo(): Long {
         if (manejador != 0L) return manejador
-        val carpeta = File(context.filesDir, "smolvlm")
-        val (modelo, proyector) = withContext(Dispatchers.IO) {
-            copiarAsset(ASSET_MODELO, File(carpeta, "SmolVLM2-500M-Q8_0.gguf")) to
-                copiarAsset(ASSET_MMPROJ, File(carpeta, "mmproj-SmolVLM2-500M-Q8_0.gguf"))
-        }
-        if (modelo == null || proyector == null) {
-            ultimoMotivo = "No hay espacio suficiente para guardar los datos de la aplicación."
+        if (!descarga.listo()) {
+            ultimoMotivo = "La descripción detallada todavía se está descargando."
+            descargarSiHaceFalta()
             return 0L
         }
+        val modelo = descarga.archivo(DescargaModeloLocal.MODELO)
+        val proyector = descarga.archivo(DescargaModeloLocal.PROYECTOR)
         val hilos = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
         val id = withContext(Dispatchers.IO) {
             nativeInit(modelo.absolutePath, proyector.absolutePath, hilos, IMAGE_MAX_TOKENS)
@@ -388,45 +434,6 @@ class SmolVlmLocal @Inject constructor(
         return PixelesRgb(datos, ancho, alto)
     }
 
-    private fun copiarAsset(nombre: String, destino: File): File? {
-        return try {
-            val tamano = tamanoAsset(nombre)
-            if (destino.exists() && destino.length() > 0L &&
-                (tamano <= 0L || destino.length() == tamano)) {
-                return destino
-            }
-            val carpeta = destino.parentFile
-            if (carpeta == null) return null
-            if (!carpeta.exists() && !carpeta.mkdirs()) return null
-            if (tamano > 0L && carpeta.usableSpace < tamano + ESPACIO_EXTRA) {
-                Log.w(TAG, "No hay espacio para copiar $nombre")
-                return null
-            }
-            val temporal = File(carpeta, destino.name + ".parcial")
-            context.assets.open(nombre).use { entrada ->
-                FileOutputStream(temporal).use { salida ->
-                    entrada.copyTo(salida, BUFFER_COPIA)
-                }
-            }
-            if (destino.exists()) destino.delete()
-            if (!temporal.renameTo(destino)) {
-                temporal.copyTo(destino, overwrite = true)
-                temporal.delete()
-            }
-            Log.i(TAG, "Modelo copiado a $destino")
-            destino
-        } catch (t: Throwable) {
-            Log.e(TAG, "No pude copiar $nombre", t)
-            null
-        }
-    }
-
-    private fun tamanoAsset(nombre: String): Long = try {
-        context.assets.openFd(nombre).use { it.declaredLength }
-    } catch (t: Throwable) {
-        -1L
-    }
-
     private data class PixelesRgb(val datos: ByteArray, val ancho: Int, val alto: Int)
 
     private external fun nativeInit(
@@ -449,8 +456,6 @@ class SmolVlmLocal @Inject constructor(
 
     private companion object {
         const val TAG = "SmolVLM"
-        const val ASSET_MODELO = "smolvlm/SmolVLM2-500M-Q8_0.gguf"
-        const val ASSET_MMPROJ = "smolvlm/mmproj-SmolVLM2-500M-Q8_0.gguf"
         const val LADO_MAXIMO = 512
         // En el teléfono, 96 tokens tardaban ~12 s y la respuesta no llegaba al límite de 10 s.
         // Con 64 tokens la respuesta cabe en ~9 s. Si el modelo se queda corto, FormatoDescripcion
@@ -471,8 +476,8 @@ class SmolVlmLocal @Inject constructor(
         // se recorta el tiempo del codificador de visión, que es la parte más lenta.
         const val IMAGE_MAX_TOKENS = 32
         const val INACTIVIDAD_MS = 90_000L
-        const val BUFFER_COPIA = 1024 * 1024
-        const val ESPACIO_EXTRA = 20L * 1024 * 1024
+        // Después de bajar el modelo deben quedar al menos 500 MB libres para fotos y el resto del teléfono.
+        const val ESPACIO_LIBRE_MINIMO = 500L * 1024 * 1024
 
         // En inglés: SmolVLM2 describe mucho mejor en inglés y luego se traduce con ML Kit.
         // Se piden escena completa, objetos grandes y pequeños, posiciones y relaciones; no color.

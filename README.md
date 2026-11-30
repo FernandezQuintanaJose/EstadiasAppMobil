@@ -69,14 +69,15 @@ Después de clonar, ejecuta una vez:
 ./gradlew descargarMotor
 ```
 
-Ese comando baja los archivos del release `v1.0-motor-de-descripcion`, verifica su SHA-256 y
-los coloca en:
+Ese comando baja las librerías del release `v1.0-motor-de-descripcion`, verifica su SHA-256 y
+las coloca en:
 
-- `app/src/main/assets/smolvlm/`
 - `app/src/main/jniLibs/arm64-v8a/`
 - `app/src/main/jniLibs/x86_64/`
 
 Sin ese paso la app compila, pero la descripción automática en el teléfono no funciona.
+El modelo (~520 MB) ya no va en el APK: un teléfono compatible lo baja solo, una vez y con wifi, del mismo release,
+y la app comprueba su SHA-256 antes de usarlo. Mientras no lo tenga, "qué hay enfrente" usa el detector.
 Los checksums y la lista de archivos están en `docs/motor-descripcion/LEEME.md`.
 
 ## Documentación
