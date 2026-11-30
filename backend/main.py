@@ -14,8 +14,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query, Request  # noqa: E402
+from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
-from fastapi.responses import HTMLResponse  # noqa: E402
+from fastapi.responses import HTMLResponse, JSONResponse  # noqa: E402
 from fastapi.security import HTTPBasic, HTTPBasicCredentials  # noqa: E402
 from pydantic import BaseModel, Field, StringConstraints  # noqa: E402
 
@@ -120,6 +121,16 @@ app.add_middleware(
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type", "X-Clave-App", "Authorization"],
 )
+
+
+# El 422 normal de FastAPI devuelve lo que llegó ("input"): repetiría la contraseña o el código, y un cuerpo enorme
+# regresaría entero. Aquí solo se dice qué campo está mal.
+@app.exception_handler(RequestValidationError)
+async def datos_no_validos(_request: Request, error: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": [
+        {"type": e.get("type"), "loc": list(e.get("loc", ()))[:3], "msg": e.get("msg")} for e in error.errors()[:5]
+    ]})
+
 
 # Cuánto historial se acepta de la app. La IA solo usa las últimas 6 líneas, pero se
 # limita también el tamaño para que nadie mande textos enormes que gasten cuota.

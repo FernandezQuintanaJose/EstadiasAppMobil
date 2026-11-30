@@ -136,3 +136,13 @@ def _png(ancho, alto, formato="PNG"):
         "10 MB de ceros", "con prefijo data:", "foto normal"])  # sin ids, Windows no acepta el nombre
 def test_fotos_hostiles(nombre, imagen, esperado):
     assert cliente.post("/ver", json={"imagen": imagen, "modo": "escena"}).status_code == esperado, nombre
+
+
+def test_el_error_no_repite_lo_enviado():
+    """Un 422 no devuelve la contraseña ni un cuerpo enorme."""
+    r = cliente.post("/cuenta/acceso", json={"identificador": "x", "contrasena": "SECRETO" + "a" * 100_000})
+    assert r.status_code == 422
+    assert "SECRETO" not in r.text and len(r.content) < 2000
+    assert r.json()["detail"][0]["loc"] == ["body", "contrasena"]
+    r = preguntar({"pregunta": 5, "contrasena": "SECRETO"})
+    assert r.status_code == 422 and "SECRETO" not in r.text
