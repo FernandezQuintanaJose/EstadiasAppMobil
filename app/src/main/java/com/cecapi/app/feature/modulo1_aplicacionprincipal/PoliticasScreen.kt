@@ -48,7 +48,7 @@ class PoliticasViewModel @Inject constructor(
 }
 
 /**
- * Políticas de uso y privacidad por partes. Para aceptar hay que llegar a la última parte y declarar 18 años o más.
+ * Aceptación sencilla: una casilla y un botón. Leer los términos es opcional y se abren por partes.
  * [obligatoria] es la primera vez: no hay "Volver", solo aceptar o salir de la app.
  */
 @Composable
@@ -62,13 +62,14 @@ fun PoliticasScreen(
     val lector = remember { LectorDePoliticas() }
     var cambio by remember { mutableIntStateOf(0) }
     var mensaje by remember { mutableStateOf<String?>(null) }
+    var leer by remember { mutableStateOf(false) }
     // El lector no es estado observable: [cambio] obliga a volver a elegir la parte cuando se avanza, se salta o se lee todo.
     val parte = remember(cambio) { Politicas.partes[lector.indice] }
     val total = Politicas.partes.size
     LaunchedEffect(Unit) {
         viewModel.voiceEngine.speak(
-            "Términos de uso y política de privacidad. Son $total partes. Usa el botón Leer esta parte en voz alta, " +
-                "o Leer todo desde el principio. Para aceptar, llega a la última parte, declara que tienes 18 años o más y pulsa Acepto.",
+            "Términos de uso y política de privacidad. Para continuar, toca la casilla: tengo 18 años o más y acepto. " +
+                "Después pulsa Aceptar. Si quieres leerlos, usa el botón Leer las políticas.",
         )
     }
 
@@ -80,9 +81,59 @@ fun PoliticasScreen(
         @Suppress("UNUSED_EXPRESSION") cambio
         Text("TÉRMINOS DE USO Y PRIVACIDAD", style = MaterialTheme.typography.labelLarge, color = CecapiTextMuted)
         Text(
-            "Parte ${lector.indice + 1} de $total: ${parte.titulo}",
+            "Antes de empezar",
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+        )
+        BigBtn(
+            icon = if (lector.mayorDeEdad) Icons.Filled.Check else Icons.Filled.Person,
+            label = "Tengo 18 años o más y acepto los términos de uso y el aviso de privacidad",
+            sub = if (lector.mayorDeEdad) "Marcada. Toca otra vez para quitarla" else "Sin marcar. Toca para marcarla",
+            variant = if (lector.mayorDeEdad) BigBtnVariant.Success else BigBtnVariant.Neutral,
+            onClick = {
+                lector.mayorDeEdad = !lector.mayorDeEdad
+                cambio++
+                mensaje = null
+                viewModel.voiceEngine.speak(if (lector.mayorDeEdad) "Casilla marcada." else "Casilla sin marcar.")
+            },
+            modifier = Modifier.padding(top = 16.dp),
+        )
+        mensaje?.let { Text(it, color = CecapiError, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp)) }
+        BigBtn(
+            icon = Icons.Filled.Check,
+            label = "Aceptar",
+            variant = BigBtnVariant.Accent,
+            onClick = {
+                val falta = lector.faltaParaAceptar()
+                if (falta != null) {
+                    mensaje = falta
+                    viewModel.voiceEngine.speak(falta)
+                } else {
+                    viewModel.registrarAceptacion()
+                    onAceptadas()
+                }
+            },
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        BigBtn(
+            icon = Icons.AutoMirrored.Filled.ArrowBack,
+            label = if (obligatoria) "No acepto, salir de la aplicación" else "Volver",
+            onClick = { if (obligatoria) onRechazar() else onBack() },
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        BigBtn(
+            icon = Icons.Filled.MenuBook,
+            label = if (leer) "Ocultar las políticas" else "Leer las políticas",
+            sub = "Es opcional. Son $total partes",
+            onClick = { leer = !leer; if (!leer) viewModel.voiceEngine.stopSpeaking() },
+            modifier = Modifier.padding(top = 12.dp),
+        )
+        if (!leer) return@ColumnaDesplazable
+
+        Text(
+            "Parte ${lector.indice + 1} de $total: ${parte.titulo}",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(top = 20.dp).semantics { heading() },
         )
         Text(
             "Borrador a revisar por un asesor legal. Lo que va entre corchetes lo define CECAPI.",
@@ -95,17 +146,14 @@ fun PoliticasScreen(
             icon = Icons.AutoMirrored.Filled.VolumeUp,
             label = "Leer esta parte en voz alta",
             sub = "Parte ${lector.indice + 1} de $total",
-            variant = BigBtnVariant.Accent,
             onClick = { viewModel.voiceEngine.speak("Parte ${lector.indice + 1} de $total. " + parte.textoParaVoz, literal = true) },
             modifier = Modifier.padding(top = 16.dp),
         )
         BigBtn(
             icon = Icons.Filled.MenuBook,
             label = "Leer todo desde el principio",
-            sub = "Son $total partes; avanza solo hasta el final",
+            sub = "Son $total partes",
             onClick = {
-                lector.irAlFinal()
-                cambio++
                 mensaje = null
                 viewModel.voiceEngine.speak(Politicas.textoCompletoParaVoz(), literal = true)
             },
@@ -128,21 +176,6 @@ fun PoliticasScreen(
             onClick = { if (lector.siguiente()) { cambio++; mensaje = null; viewModel.voiceEngine.speak(Politicas.partes[lector.indice].textoParaVoz, literal = true) } },
             modifier = Modifier.padding(top = 20.dp),
         )
-        if (!lector.esUltima) {
-            // Quien no quiere leerlo todo va directo a la declaración y al botón de aceptar; los términos siguen disponibles arriba.
-            BigBtn(
-                icon = Icons.AutoMirrored.Filled.ArrowForward,
-                label = "Saltar al final",
-                sub = "Ir directo a aceptar",
-                onClick = {
-                    lector.irAlFinal()
-                    cambio++
-                    mensaje = null
-                    viewModel.voiceEngine.speak("Última parte. Para aceptar, declara que tienes 18 años o más y pulsa Acepto.")
-                },
-                modifier = Modifier.padding(top = 12.dp),
-            )
-        }
         if (lector.indice > 0) {
             BigBtn(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
@@ -151,36 +184,5 @@ fun PoliticasScreen(
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
-        BigBtn(
-            icon = if (lector.mayorDeEdad) Icons.Filled.Check else Icons.Filled.Person,
-            label = if (lector.mayorDeEdad) "Tengo 18 años o más" else "Declaro que tengo 18 años o más",
-            sub = if (lector.mayorDeEdad) "Toca otra vez para quitarlo" else "La aplicación es solo para personas adultas",
-            variant = if (lector.mayorDeEdad) BigBtnVariant.Success else BigBtnVariant.Neutral,
-            onClick = { lector.mayorDeEdad = !lector.mayorDeEdad; cambio++; mensaje = null },
-            modifier = Modifier.padding(top = 12.dp),
-        )
-        mensaje?.let { Text(it, color = CecapiError, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp)) }
-        BigBtn(
-            icon = Icons.Filled.Check,
-            label = "Acepto los términos de uso y la política de privacidad",
-            variant = BigBtnVariant.Accent,
-            onClick = {
-                val falta = lector.faltaParaAceptar()
-                if (falta != null) {
-                    mensaje = falta
-                    viewModel.voiceEngine.speak(falta)
-                } else {
-                    viewModel.registrarAceptacion()
-                    onAceptadas()
-                }
-            },
-            modifier = Modifier.padding(top = 12.dp),
-        )
-        BigBtn(
-            icon = Icons.AutoMirrored.Filled.ArrowBack,
-            label = if (obligatoria) "No acepto, salir de la aplicación" else "Volver",
-            onClick = { if (obligatoria) onRechazar() else onBack() },
-            modifier = Modifier.padding(top = 12.dp),
-        )
     }
 }

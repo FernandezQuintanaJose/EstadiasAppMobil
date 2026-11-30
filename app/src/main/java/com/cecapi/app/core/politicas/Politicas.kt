@@ -102,29 +102,19 @@ object Politicas {
 }
 
 /**
- * Reglas de la lectura de las políticas (sin interfaz, para poder probarlas): se avanza por partes,
- * y solo se puede aceptar después de llegar a la última y declarar 18 años o más. Pasar las partes
- * sin leerlas no cuenta como aceptar: hay que pulsar Aceptar.
+ * Reglas de la lectura de las políticas (sin interfaz, para poder probarlas): se avanza por partes y
+ * leer es opcional. Para aceptar hay que marcar la casilla (18 años o más) y pulsar Aceptar.
  */
 class LectorDePoliticas(private val total: Int = Politicas.partes.size) {
     var indice = 0
         private set
-    private var maximoVisto = 0
     var mayorDeEdad = false
 
     val esUltima: Boolean get() = indice == total - 1
-    val llegoAlFinal: Boolean get() = maximoVisto >= total - 1
-
-    /** Se leyó todo en voz alta de corrido: cuenta como haber llegado al final. */
-    fun irAlFinal() {
-        indice = total - 1
-        maximoVisto = total - 1
-    }
 
     fun siguiente(): Boolean {
         if (esUltima) return false
         indice++
-        maximoVisto = maxOf(maximoVisto, indice)
         return true
     }
 
@@ -135,9 +125,6 @@ class LectorDePoliticas(private val total: Int = Politicas.partes.size) {
     }
 
     /** null si se puede aceptar; si no, la frase que explica qué falta. */
-    fun faltaParaAceptar(): String? = when {
-        !llegoAlFinal -> "Para aceptar, primero llega a la última parte. Vas en la parte ${indice + 1} de $total."
-        !mayorDeEdad -> "Para aceptar, marca la declaración de que tienes 18 años o más."
-        else -> null
-    }
+    fun faltaParaAceptar(): String? =
+        if (mayorDeEdad) null else "Para continuar, marca la casilla: tienes 18 años o más y aceptas los términos y el aviso de privacidad."
 }
