@@ -385,7 +385,7 @@ fun SettingsScreen(
                 )
                 SwitchRow(
                     label = "Inteligencia artificial en internet",
-                    description = "Todavía no está conectada. No la actives si quien usa la aplicación es menor de edad",
+                    description = "Necesita tu cuenta de ALIA. No la actives si quien usa la aplicación es menor de edad",
                     aviso = "No para menores de edad",
                     checked = aiEnabled,
                     onChange = viewModel::onAiEnabledChanged,
