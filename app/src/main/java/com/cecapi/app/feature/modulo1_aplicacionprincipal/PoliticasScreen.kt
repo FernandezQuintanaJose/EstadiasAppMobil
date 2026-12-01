@@ -121,12 +121,6 @@ fun PoliticasScreen(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(top = 20.dp).semantics { heading() },
             )
-            Text(
-                "Borrador a revisar por un asesor legal. Lo que va entre corchetes lo define CECAPI.",
-                style = MaterialTheme.typography.bodySmall,
-                color = CecapiTextMuted,
-                modifier = Modifier.padding(top = 8.dp),
-            )
             Column(modifier = Modifier.padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 parte.parrafos.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
             }
