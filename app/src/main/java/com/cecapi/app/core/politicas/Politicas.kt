@@ -11,7 +11,7 @@ data class ParteDePolitica(val titulo: String, val parrafos: List<String>) {
  * (quien ya aceptó tendrá que aceptar de nuevo). Lo que va entre corchetes está pendiente de CECAPI.
  */
 object Politicas {
-    const val VERSION = "2026-11-27-borrador"
+    const val VERSION = "2026-11-30-final"
 
     /** Todas las partes, numeradas, para leerlas de corrido en voz alta. */
     fun textoCompletoParaVoz(): String =
@@ -28,7 +28,7 @@ object Politicas {
         ),
         ParteDePolitica(
             "Quién es responsable de tus datos",
-            listOf("Responsable: [nombre, domicilio y correo de contacto, por definir con CECAPI]."),
+            listOf("Responsable de ALIA: José Fernández Quintana. Domicilio para efectos de este aviso: Calle Jacarandá 1603, colonia Valle Florido, código postal 34226, Durango, Durango. Correo para solicitudes sobre tus datos: dragonsteam.3141@gmail.com."),
         ),
         ParteDePolitica(
             "Tu cuenta",
@@ -67,7 +67,7 @@ object Politicas {
             "Con quién se comparten",
             listOf(
                 "Para generar la respuesta, tu pregunta se envía a Groq, un servicio de inteligencia artificial que puede estar fuera de México.",
-                "El servidor del asistente funciona en Render y la base de datos en Neon. Estos servicios pueden estar fuera de México. [Ubicación por confirmar].",
+                "El servidor del asistente funciona en Render y la base de datos en Neon. Estos servicios están fuera de México.",
                 "Para enviarte los códigos de registro y de recuperación se usa Resend, un servicio de envío de correo. Recibe tu dirección de correo y el mensaje con el código. También puede estar fuera de México.",
                 "En la app para Android, si activas la búsqueda en Wikipedia, que viene apagada, el texto de una frase que la app no entiende o de una pregunta sencilla se envía a Wikipedia o Wikidata.",
             ),
@@ -75,8 +75,8 @@ object Politicas {
         ParteDePolitica(
             "Cuánto tiempo guardamos los datos",
             listOf(
-                "Guardamos tus datos y tus chats mientras tu cuenta exista. No los borramos por inactividad.",
-                "Se eliminan cuando borras tu cuenta o cuando nos lo pides.",
+                "Tu cuenta se conserva hasta que la elimines o nos lo pidas.",
+                "Los datos de tus conversaciones se borran después de 90 días.",
                 "Desde el asistente puedes borrar tus chats guardados y eliminar tu cuenta con todos tus datos.",
             ),
         ),
@@ -84,7 +84,7 @@ object Politicas {
             "Tus derechos",
             listOf(
                 "Puedes pedir acceso a tus datos, corregirlos, cancelarlos u oponerte a su uso. También puedes retirar tu consentimiento.",
-                "Para hacerlo, escribe a [correo de contacto, por confirmar con CECAPI].",
+                "Para hacerlo, escribe a dragonsteam.3141@gmail.com.",
             ),
         ),
         ParteDePolitica(
