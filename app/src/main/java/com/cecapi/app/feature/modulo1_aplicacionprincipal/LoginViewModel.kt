@@ -4,6 +4,7 @@ import com.cecapi.app.core.navigation.CecapiDestinations
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.cecapi.app.core.util.PasswordRules
 import com.cecapi.app.core.voice.FeedbackCues
 import com.cecapi.app.core.voice.VoiceEngine
 import com.cecapi.app.core.voice.VoiceMessages
@@ -31,7 +32,14 @@ data class LoginUiState(
     val password: String = "",
     val errorMessage: String? = null,
     val isSubmitting: Boolean = false,
+    /** Paso de "olvidé mi contraseña", o null si se está iniciando sesión. */
+    val recuperacion: Recuperacion? = null,
+    val correo: String = "",
+    val codigo: String = "",
+    val nueva: String = "",
 )
+
+enum class Recuperacion { CORREO, CODIGO, NUEVA }
 
 /**
  * Flujo de voz para usuarios ciegos: decir "usuario", y luego decir el nombre de usuario; decir "contraseña", y luego decir
@@ -45,8 +53,6 @@ class LoginViewModel @Inject constructor(
     private val wakeWordController: WakeWordController,
     private val attemptsStore: LoginAttemptsStore,
     private val cues: FeedbackCues,
-    private val cuentasAlia: com.cecapi.app.core.servidor.CuentasAlia,
-    private val sesionAlia: com.cecapi.app.core.servidor.SesionAlia,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -113,6 +119,10 @@ class LoginViewModel @Inject constructor(
     }
 
     private fun onSpeech(text: String) {
+        if (_uiState.value.recuperacion != null) {
+            onSpeechDeRecuperacion(text)
+            return
+        }
         // Una palabra clave de campo o "crear cuenta" siempre gana, incluso mientras se espera un valor. De lo contrario, si
         // una solicitud expiró, el siguiente "contraseña" sería absorbido como si fuera el nombre de usuario.
         if (step != LoginVoiceStep.COMMAND &&
@@ -235,11 +245,7 @@ class LoginViewModel @Inject constructor(
             // Antes del analizador de campos: "olvidé mi contraseña" termina en la palabra "contraseña" sin nada
             // después, lo cual el analizador de otro modo leería como "empieza a dictar la contraseña" — y entonces
             // lo que la persona dijera después se intentaría como la contraseña misma y fallaría.
-            VoiceText.hasAny(words, FORGOT_PASSWORD_PHRASES) -> voiceEngine.speak(
-                "Todavía no hay una forma automática de recuperar tu contraseña. Pide a un administrador o " +
-                    "a quien te dio de alta que te ayude a restablecerla.",
-                listenAfter = true,
-            )
+            VoiceText.hasAny(words, FORGOT_PASSWORD_PHRASES) -> empezarRecuperacion()
             VoiceText.hasAny(words, EXIT_PHRASES) -> {
                 voiceEngine.speak("Volviendo al inicio.")
                 _back.tryEmit(Unit)
@@ -263,6 +269,106 @@ class LoginViewModel @Inject constructor(
                         "Para entrar di: ingresar. O di lista de comandos.",
                 )
             }
+        }
+    }
+
+    // ---- Olvidé mi contraseña: correo, código y contraseña nueva, todo se puede dictar ----
+    private val dictadoNueva = DictadoDeContrasena()
+
+    fun empezarRecuperacion() {
+        step = LoginVoiceStep.COMMAND
+        voiceEngine.rawInput = true
+        dictadoNueva.reiniciar()
+        _uiState.update { it.copy(recuperacion = Recuperacion.CORREO, correo = "", codigo = "", nueva = "", errorMessage = null) }
+        voiceEngine.speak("Vamos a cambiar tu contraseña. Dime el correo de tu cuenta, diciendo arroba y punto. O di cancelar.", listenAfter = true)
+    }
+
+    fun cancelarRecuperacion() {
+        voiceEngine.rawInput = false
+        _uiState.update { it.copy(recuperacion = null, errorMessage = null, isSubmitting = false) }
+        voiceEngine.speak("De acuerdo. Di usuario, contraseña o ingresar.")
+    }
+
+    fun onCorreoChange(value: String) = _uiState.update { it.copy(correo = value.trim(), errorMessage = null) }
+
+    fun onCodigoChange(value: String) = _uiState.update { it.copy(codigo = value.filter(Char::isDigit), errorMessage = null) }
+
+    fun onNuevaChange(value: String) = _uiState.update { it.copy(nueva = value, errorMessage = null) }
+
+    private fun onSpeechDeRecuperacion(text: String) {
+        val frase = VoiceText.normalize(text)
+        if (frase in CANCEL_WORDS || frase in EXIT_PHRASES) {
+            cancelarRecuperacion()
+            return
+        }
+        when (_uiState.value.recuperacion) {
+            Recuperacion.CORREO -> {
+                if (frase in CONTINUAR) return continuarRecuperacion()
+                if (VoiceText.isYes(text) && _uiState.value.correo.isNotBlank()) return continuarRecuperacion()
+                val correo = DictadoDeDatos.correo(text)
+                onCorreoChange(correo)
+                voiceEngine.speak("Entendí: $correo. Di continuar si está bien, o repite el correo.", listenAfter = true)
+            }
+            Recuperacion.CODIGO -> {
+                onCodigoChange(DictadoDeDatos.codigo(text))
+                if (_uiState.value.codigo.length == 6) {
+                    _uiState.update { it.copy(recuperacion = Recuperacion.NUEVA) }
+                    voiceEngine.speak("Código recibido. Ahora dime tu contraseña nueva: una frase de al menos quince letras.", listenAfter = true)
+                } else {
+                    voiceEngine.speak("Necesito los seis números del código. Dilos otra vez.", listenAfter = true)
+                }
+            }
+            Recuperacion.NUEVA -> when (val r = dictadoNueva.escuchar(text)) {
+                is DictadoDeContrasena.Resultado.Invalida -> voiceEngine.speak("${r.motivo} Dime otra.", listenAfter = true)
+                DictadoDeContrasena.Resultado.Repetir -> voiceEngine.speak("Para confirmarla, dila otra vez.", listenAfter = true)
+                DictadoDeContrasena.Resultado.NoCoincide -> voiceEngine.speak("No fueron iguales. Empieza otra vez.", listenAfter = true)
+                is DictadoDeContrasena.Resultado.Lista -> {
+                    onNuevaChange(r.contrasena)
+                    continuarRecuperacion()
+                }
+            }
+            null -> Unit
+        }
+    }
+
+    fun continuarRecuperacion() {
+        val estado = _uiState.value
+        if (estado.isSubmitting) return
+        fun fallar(motivo: String) {
+            _uiState.update { it.copy(isSubmitting = false, errorMessage = motivo) }
+            voiceEngine.speak(motivo, listenAfter = true)
+        }
+        when (estado.recuperacion) {
+            Recuperacion.CORREO -> {
+                EmailRules.problem(estado.correo)?.let { return fallar(it) }
+                _uiState.update { it.copy(isSubmitting = true) }
+                viewModelScope.launch {
+                    val motivo = sessionRepository.pedirCodigoDeRecuperacion(estado.correo)
+                    if (motivo != null) return@launch fallar(motivo)
+                    _uiState.update { it.copy(isSubmitting = false, recuperacion = Recuperacion.CODIGO) }
+                    voiceEngine.speak("Si ese correo tiene una cuenta, le llegó un código. Dime los seis números.", listenAfter = true)
+                }
+            }
+            Recuperacion.CODIGO -> {
+                if (estado.codigo.length != 6) return fallar("El código tiene seis números.")
+                _uiState.update { it.copy(recuperacion = Recuperacion.NUEVA, errorMessage = null) }
+                voiceEngine.speak("Ahora dime o escribe tu contraseña nueva: una frase de al menos quince letras.", listenAfter = true)
+            }
+            Recuperacion.NUEVA -> {
+                PasswordRules.problem(PasswordRules.normalize(estado.nueva))?.let { return fallar(it) }
+                _uiState.update { it.copy(isSubmitting = true) }
+                viewModelScope.launch {
+                    val motivo = sessionRepository.cambiarContrasenaConCodigo(estado.correo, estado.codigo, estado.nueva)
+                    if (motivo != null) {
+                        _uiState.update { it.copy(recuperacion = Recuperacion.CODIGO, codigo = "") }
+                        return@launch fallar(motivo)
+                    }
+                    voiceEngine.rawInput = false
+                    _uiState.update { it.copy(isSubmitting = false, recuperacion = null, password = "", nueva = "") }
+                    voiceEngine.speak("Tu contraseña cambió. Di usuario para iniciar sesión.", listenAfter = true)
+                }
+            }
+            null -> Unit
         }
     }
 
@@ -353,17 +459,14 @@ class LoginViewModel @Inject constructor(
                     // Sin voz aquí: a continuación se abre el Dashboard, que da la bienvenida personalizada.
                     _uiState.update { it.copy(isSubmitting = false) }
                     _loginSucceeded.tryEmit(Unit)
-                    // Si la persona tiene la misma cuenta en ALIA (web o Windows), la IA queda lista sin otro paso.
-                    if (sesionAlia.token == null) {
-                        launch {
-                            val r = cuentasAlia.acceder(username, password)
-                            if (r is com.cecapi.app.core.servidor.RespuestaCuenta.Bien && r.token != null) {
-                                sesionAlia.abrir(r.token, r.usuario ?: username)
-                            }
-                        }
-                    }
                 }
                 LoginResult.InvalidCredentials -> onFailedLogin()
+                is LoginResult.Rechazado -> {
+                    cues.play(FeedbackCues.Cue.ERROR)
+                    step = LoginVoiceStep.COMMAND
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = result.motivo) }
+                    voiceEngine.speak(result.motivo)
+                }
             }
         }
     }
@@ -445,6 +548,7 @@ class LoginViewModel @Inject constructor(
             "olvide mi contrasena", "olvide la contrasena", "se me olvido la contrasena", "se me olvido mi contrasena",
             "no recuerdo mi contrasena", "no me acuerdo de mi contrasena", "perdi mi contrasena",
         )
+        val CONTINUAR = setOf("continuar", "continua", "siguiente", "enviar", "listo")
         val EXIT_PHRASES = listOf("atras", "volver", "vuelve", "regresa", "regresar", "salir", "menu", "inicio")
     }
 }

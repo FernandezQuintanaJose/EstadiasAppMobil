@@ -158,11 +158,11 @@ fun RegisterScreen(
                 contrasena = true,
             )
             CampoTexto(
-                titulo = "Correo (opcional)",
+                titulo = "Correo",
                 value = uiState.email,
                 onValueChange = viewModel::onEmailChange,
                 placeholder = "correo@ejemplo.com",
-                ayuda = "Campo de correo, opcional. Sirve para recuperar tu cuenta. Puedes dejarlo vacío.",
+                ayuda = "Campo de correo. Ahí llega el código para confirmar tu cuenta. Puedes dictarlo diciendo arroba y punto.",
                 icono = Icons.Filled.Email,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
             )
@@ -184,6 +184,19 @@ fun RegisterScreen(
                     onClick = { viewModel.onInstitucionChange(opcion) },
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+
+        if (uiState.esperandoCodigo) {
+            Column(modifier = Modifier.padding(top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                CampoTexto(
+                    titulo = "Código del correo",
+                    value = uiState.codigo,
+                    onValueChange = viewModel::onCodigoChange,
+                    ayuda = "Código de seis números que llegó a tu correo. Puedes dictarlo.",
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                BigBtn(icon = Icons.Filled.Email, label = "Reenviar el código", onClick = viewModel::reenviarCodigo)
             }
         }
 
@@ -219,7 +232,7 @@ fun RegisterScreen(
 
         BigBtn(
             icon = Icons.Filled.Check,
-            label = if (uiState.isSubmitting) "Creando…" else "Crear mi cuenta",
+            label = if (uiState.isSubmitting) "Un momento…" else if (uiState.esperandoCodigo) "Confirmar código" else "Crear mi cuenta",
             variant = BigBtnVariant.Accent,
             enabled = !uiState.isSubmitting,
             onClick = viewModel::submit,

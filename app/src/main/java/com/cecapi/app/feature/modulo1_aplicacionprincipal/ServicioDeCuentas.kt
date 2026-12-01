@@ -12,6 +12,9 @@ interface ServicioDeCuentas {
         data object Exito : EditarPerfilResult
         data object ContrasenaActualIncorrecta : EditarPerfilResult
         data object SinSesion : EditarPerfilResult
+
+        /** La contraseña de una cuenta de ALIA se cambia con "olvidé mi contraseña". */
+        data object ContrasenaSeCambiaConCodigo : EditarPerfilResult
     }
 
     /** Quien tiene la sesión abierta, o null. */
@@ -27,10 +30,26 @@ interface ServicioDeCuentas {
         email: String? = null,
     ): RegisterResult
 
+    /** Termina el registro con el código que llegó al correo. */
+    suspend fun confirmarCodigo(
+        codigo: String,
+        nombreUsuario: String,
+        contrasena: String,
+        nombreCompleto: String,
+        origen: String,
+        email: String,
+    ): RegisterResult
+
+    /** Pide el código para cambiar la contraseña. Devuelve el motivo si no se pudo pedir. */
+    suspend fun pedirCodigoDeRecuperacion(email: String): String?
+
+    /** Cambia la contraseña con el código. Devuelve el motivo si no se pudo. */
+    suspend fun cambiarContrasenaConCodigo(email: String, codigo: String, nueva: String): String?
+
     fun logout()
 
-    /** Borra la cuenta de quien tiene sesión y todos sus datos; false si no hay sesión. */
-    suspend fun deleteCurrentAccount(): Boolean
+    /** Borra la cuenta de quien tiene sesión (también en el servidor) y sus datos; false si no se pudo. */
+    suspend fun deleteCurrentAccount(contrasena: String): Boolean
 
     suspend fun actualizarPerfil(
         nombreCompleto: String,

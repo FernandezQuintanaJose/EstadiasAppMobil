@@ -24,8 +24,8 @@ android {
         applicationId = "com.cecapi.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.2.0"
 
         // Tráfico sin cifrar (http) solo en depuración, para probar contra un servidor local.
         manifestPlaceholders["permiteHttp"] = "false"

@@ -64,6 +64,7 @@ import com.cecapi.app.core.theme.CecapiEyebrowStyle
 import com.cecapi.app.core.theme.CecapiSurface
 import com.cecapi.app.core.theme.CecapiTextMuted
 import com.cecapi.app.core.ui.BigBtn
+import com.cecapi.app.core.ui.CampoTexto
 import com.cecapi.app.core.ui.ColumnaDesplazable
 import com.cecapi.app.core.ui.BigBtnVariant
 import com.cecapi.app.core.ui.MicPad
@@ -142,8 +143,41 @@ fun LoginScreen(
             onCommands = viewModel::onCommandsRequested,
         )
 
+        val paso = uiState.recuperacion
+        if (paso != null) {
+            Column(modifier = Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Cambiar tu contraseña", style = MaterialTheme.typography.headlineSmall)
+                when (paso) {
+                    Recuperacion.CORREO -> CampoTexto(
+                        titulo = "Correo de tu cuenta", value = uiState.correo, onValueChange = viewModel::onCorreoChange,
+                        ayuda = "Correo de tu cuenta. Puedes dictarlo diciendo arroba y punto.",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
+                    )
+                    Recuperacion.CODIGO -> CampoTexto(
+                        titulo = "Código del correo", value = uiState.codigo, onValueChange = viewModel::onCodigoChange,
+                        ayuda = "Código de seis números que llegó a tu correo.",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                    Recuperacion.NUEVA -> CampoTexto(
+                        titulo = "Contraseña nueva", value = uiState.nueva, onValueChange = viewModel::onNuevaChange,
+                        ayuda = "Contraseña nueva. Una frase de al menos quince letras.", contrasena = true,
+                    )
+                }
+                uiState.errorMessage?.let { Text(it, color = CecapiError, style = MaterialTheme.typography.bodyMedium) }
+                BigBtn(
+                    icon = Icons.Filled.Check,
+                    label = if (uiState.isSubmitting) "Un momento…" else "Continuar",
+                    variant = BigBtnVariant.Accent,
+                    enabled = !uiState.isSubmitting,
+                    onClick = viewModel::continuarRecuperacion,
+                )
+                BigBtn(icon = Icons.Filled.Person, label = "Cancelar", onClick = viewModel::cancelarRecuperacion)
+            }
+            return@ColumnaDesplazable
+        }
+
         Text(
-            text = "USUARIO",
+            text = "USUARIO O CORREO",
             style = CecapiEyebrowStyle,
             color = CecapiTextMuted,
             modifier = Modifier.padding(top = 28.dp, bottom = 8.dp),
@@ -244,6 +278,18 @@ fun LoginScreen(
             label = "Crear cuenta",
             onClick = onNavigateToRegister,
             modifier = Modifier.padding(top = 14.dp),
+        )
+        BigBtn(
+            icon = Icons.Filled.Lock,
+            label = "Olvidé mi contraseña",
+            onClick = viewModel::empezarRecuperacion,
+            modifier = Modifier.padding(top = 14.dp),
+        )
+        Text(
+            "Es la misma cuenta de la página web y de Windows.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = CecapiTextMuted,
+            modifier = Modifier.padding(top = 12.dp),
         )
     }
 

@@ -64,4 +64,4 @@ jobs:
         run: |
           gh release create "$ETIQUETA" salida/* \
             --title "ALIA para Android $ETIQUETA (versión de prueba)" \
-            --notes "APK de prueba de ALIA para Android, firmado con la clave de depuración. Compara la suma SHA-256 del archivo .sha256 antes de instalar. Android pedirá permitir la instalación desde esta fuente. Para usar la inteligencia artificial, entra con tu cuenta de ALIA en Configuración, opción Cuenta de ALIA. No está en Google Play."
+            --notes "APK de prueba de ALIA para Android, firmado con la clave de depuración. Compara la suma SHA-256 del archivo .sha256 antes de instalar. Android pedirá permitir la instalación desde esta fuente. Inicia sesión o crea tu cuenta: es la misma de la página web y de Windows. No está en Google Play."

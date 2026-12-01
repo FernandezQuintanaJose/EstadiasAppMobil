@@ -70,7 +70,7 @@ object AiMessages {
     const val UNREACHABLE = "No pude conectar con el asistente inteligente. Intenta de nuevo en un momento."
     const val DISABLED = "La inteligencia artificial está desactivada. Actívala en Configuración."
     const val REJECTED = "El asistente no entendió esa solicitud. Prueba decirlo de otra forma."
-    const val NOT_AUTHORIZED = "Para usar la inteligencia artificial, entra a tu cuenta de ALIA en Configuración, opción Cuenta de ALIA."
+    const val NOT_AUTHORIZED = "Para usar la inteligencia artificial inicia sesión. Si ya habías entrado, cierra sesión y vuelve a entrar."
 
     /** Se dice si la respuesta tarda: el servidor gratuito se duerme y tarda cerca de un minuto en despertar. */
     const val WAKING = "El servidor estaba dormido y está despertando. Puede tardar hasta un minuto. Sigo aquí."
@@ -120,7 +120,7 @@ interface AiAssistantApi {
  *   POST <same server>/documento  body: {"pedido": "..."}  response: {"documento": "...", "aviso": null}
  *   POST <same server>/ver        body: {"imagen": "<base64>", "modo": "billete"|"escena"}  response: {"respuesta": "..."}
  *
- * Cada petición lleva `Authorization: Bearer <token>` de la cuenta de ALIA ([SesionAlia]), como la web y
+ * Cada petición lleva `Authorization: Bearer <token>` de la sesión iniciada ([SesionAlia]), como en la web y
  * Windows. La app no lleva ninguna clave: sin sesión no se llama al servidor.
  */
 @Singleton

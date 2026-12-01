@@ -85,6 +85,9 @@ class CuentasAlia(private val base: String) {
 
     suspend fun salir(token: String) = pedir("POST", "salir", token)
 
+    suspend fun eliminarCuenta(token: String, contrasena: String) =
+        pedir("DELETE", "eliminarCuenta", token, JSONObject().put("contrasena", contrasena))
+
     private fun conSesion(r: RespuestaCuenta): RespuestaCuenta =
         if (r is RespuestaCuenta.Bien && r.token.isNullOrBlank()) RespuestaCuenta.Falla(NO_DISPONIBLE) else r
 

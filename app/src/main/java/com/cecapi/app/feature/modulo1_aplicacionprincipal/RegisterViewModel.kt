@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-private enum class RegisterVoiceTarget { NOMBRE_COMPLETO, USUARIO, CONTRASENA, CREAR, ADULTO, NONE }
+private enum class RegisterVoiceTarget { NOMBRE_COMPLETO, USUARIO, CORREO, CONTRASENA, CREAR, ADULTO, CODIGO, NONE }
 
 /** Por ahora solo hay una institución real; el resto entra como independiente. */
 enum class InstitucionRegistro(val origen: String, val etiqueta: String) {
@@ -35,8 +35,11 @@ data class RegisterUiState(
     val nombreUsuario: String = "",
     val contrasena: String = "",
     val confirmarContrasena: String = "",
-    /** Opcional: sirve para recuperar la cuenta y, cuando el servidor lo permita, para verificarla con un código. */
+    /** Obligatorio: ahí llega el código para confirmar la cuenta y para recuperar la contraseña. */
     val email: String = "",
+    /** El servidor mandó el código: se muestra el campo para escribirlo o dictarlo. */
+    val esperandoCodigo: Boolean = false,
+    val codigo: String = "",
     val institucion: InstitucionRegistro = InstitucionRegistro.NINGUNA,
     /** Confirmó que tiene 18 años o más: sin esto no se crea la cuenta (la aplicación es solo para personas adultas). */
     val esAdulto: Boolean = false,
@@ -97,6 +100,11 @@ class RegisterViewModel @Inject constructor(
             repeatPrompt()
             return
         }
+        if (phrase == "corregir correo") {
+            voiceTarget = RegisterVoiceTarget.CORREO
+            voiceEngine.speak("Dime tu correo otra vez.", listenAfter = true)
+            return
+        }
         when (voiceTarget) {
             RegisterVoiceTarget.NOMBRE_COMPLETO -> {
                 onNombreCompletoChange(texto)
@@ -105,8 +113,31 @@ class RegisterViewModel @Inject constructor(
             }
             RegisterVoiceTarget.USUARIO -> {
                 onNombreUsuarioChange(texto.replace(" ", ""))
-                voiceTarget = RegisterVoiceTarget.CONTRASENA
-                voiceEngine.speak("Ahora di tu contraseña. Debe tener al menos quince letras; puede ser una frase, sin números ni símbolos.")
+                voiceTarget = RegisterVoiceTarget.CORREO
+                voiceEngine.speak("Ahora di tu correo, diciendo arroba y punto. Ahí te llegará un código.")
+            }
+            RegisterVoiceTarget.CORREO -> {
+                val correo = DictadoDeDatos.correo(texto)
+                val problema = EmailRules.problem(correo)
+                if (problema != null) {
+                    voiceEngine.speak("Entendí: $correo. $problema Dilo otra vez, o escríbelo.", listenAfter = true)
+                } else {
+                    onEmailChange(correo)
+                    voiceTarget = RegisterVoiceTarget.CONTRASENA
+                    voiceEngine.speak(
+                        "Correo: $correo. Ahora di tu contraseña. Debe tener al menos quince letras; puede ser una frase, " +
+                            "sin números ni símbolos. Si el correo está mal, di corregir correo.",
+                    )
+                }
+            }
+            RegisterVoiceTarget.CODIGO -> {
+                if (VoiceText.hasAny(phrase, "reenviar", "otro codigo", "no llego", "no me llego")) {
+                    reenviarCodigo()
+                } else {
+                    onCodigoChange(DictadoDeDatos.codigo(texto))
+                    if (_uiState.value.codigo.length == 6) confirmarCodigo()
+                    else voiceEngine.speak("El código tiene seis números. Dilos otra vez, o di reenviar.", listenAfter = true)
+                }
             }
             // La contraseña dictada se pide dos veces y aun así no se crea la cuenta sin un "sí": una sola frase
             // oída (televisión, otra persona o la propia voz de la app) no debe fijarla ni crear la cuenta.
@@ -172,6 +203,8 @@ class RegisterViewModel @Inject constructor(
             when (voiceTarget) {
                 RegisterVoiceTarget.NOMBRE_COMPLETO -> "Di tu nombre completo."
                 RegisterVoiceTarget.USUARIO -> "Di el nombre de usuario que quieres usar."
+                RegisterVoiceTarget.CORREO -> "Di tu correo, diciendo arroba y punto."
+                RegisterVoiceTarget.CODIGO -> "Di los seis números del código que llegó a tu correo, o di reenviar."
                 RegisterVoiceTarget.CONTRASENA -> "Di tu contraseña, una frase de al menos quince letras."
                 RegisterVoiceTarget.CREAR -> "¿Creo tu cuenta? Di sí o no."
                 RegisterVoiceTarget.ADULTO -> "¿Tienes 18 años o más? Di sí o no."
@@ -197,7 +230,9 @@ class RegisterViewModel @Inject constructor(
     }
 
     fun onNombreUsuarioChange(value: String) {
-        _uiState.value = _uiState.value.copy(nombreUsuario = value.uppercase(), errorMessage = null)
+        // Misma regla que la web y Windows: el usuario va sin acentos (así lo dictado también sirve).
+        val limpio = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+        _uiState.value = _uiState.value.copy(nombreUsuario = limpio.uppercase(), errorMessage = null)
     }
 
     fun onContrasenaChange(value: String) {
@@ -234,8 +269,73 @@ class RegisterViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(institucion = value)
     }
 
+    private fun alTerminar(state: RegisterUiState, resultado: RegisterResult) {
+        when (resultado) {
+            is RegisterResult.Success -> {
+                _uiState.value = state.copy(isSubmitting = false)
+                aceptacionPoliticas.registrar()
+                cues.play(FeedbackCues.Cue.SUCCESS)
+                // Sin voz aquí: a continuación se abre el Dashboard, que da la bienvenida personalizada.
+                _registerSucceeded.tryEmit(Unit)
+            }
+            RegisterResult.UsernameTaken -> {
+                cues.play(FeedbackCues.Cue.ERROR)
+                val message = "Ese nombre de usuario ya existe. Di o escribe otro."
+                _uiState.value = state.copy(isSubmitting = false, errorMessage = message, nombreUsuario = "")
+                voiceEngine.speak(message)
+                voiceTarget = RegisterVoiceTarget.USUARIO
+            }
+            RegisterResult.NecesitaCodigo -> {
+                _uiState.value = state.copy(isSubmitting = false, esperandoCodigo = true, codigo = "", errorMessage = null)
+                voiceTarget = RegisterVoiceTarget.CODIGO
+                voiceEngine.speak(
+                    "Te envié un código a tu correo. Dime los seis números, o escríbelos. Si no llega, di reenviar.",
+                    listenAfter = true,
+                )
+            }
+            is RegisterResult.Rechazado -> {
+                cues.play(FeedbackCues.Cue.ERROR)
+                _uiState.value = state.copy(isSubmitting = false, errorMessage = resultado.motivo)
+                voiceEngine.speak(resultado.motivo)
+            }
+        }
+    }
+
+    fun onCodigoChange(value: String) {
+        _uiState.value = _uiState.value.copy(codigo = value.filter(Char::isDigit).take(6), errorMessage = null)
+    }
+
+    fun confirmarCodigo() {
+        val state = _uiState.value
+        if (state.isSubmitting) return
+        if (state.codigo.length != 6) {
+            val message = "El código tiene seis números."
+            _uiState.value = state.copy(errorMessage = message)
+            voiceEngine.speak(message, listenAfter = true)
+            return
+        }
+        _uiState.value = state.copy(isSubmitting = true, errorMessage = null)
+        viewModelScope.launch {
+            val resultado = sessionRepository.confirmarCodigo(
+                state.codigo, state.nombreUsuario, state.contrasena, state.nombreCompleto, state.institucion.origen, state.email,
+            )
+            alTerminar(state, resultado)
+        }
+    }
+
+    /** Volver a registrar con los mismos datos hace que el servidor mande un código nuevo. */
+    fun reenviarCodigo() {
+        _uiState.value = _uiState.value.copy(esperandoCodigo = false)
+        submit()
+    }
+
     fun submit() {
         val state = _uiState.value
+        if (state.isSubmitting) return
+        if (state.esperandoCodigo) {
+            confirmarCodigo()
+            return
+        }
         if (state.nombreCompleto.isBlank() || state.nombreUsuario.isBlank() || state.contrasena.isBlank()) {
             val message = "Falta llenar tu nombre, usuario o contraseña."
             _uiState.value = state.copy(errorMessage = message)
@@ -264,11 +364,11 @@ class RegisterViewModel @Inject constructor(
             voiceEngine.speak(message)
             return
         }
-        val problemaCorreo = if (state.email.isNotEmpty()) EmailRules.problem(state.email) else null
+        val problemaCorreo = if (state.email.isEmpty()) "Falta tu correo. Ahí te llegará un código." else EmailRules.problem(state.email)
         if (problemaCorreo != null) {
-            val message = "$problemaCorreo O déjalo vacío."
-            _uiState.value = state.copy(errorMessage = message)
-            voiceEngine.speak(message)
+            _uiState.value = state.copy(errorMessage = problemaCorreo)
+            voiceTarget = RegisterVoiceTarget.CORREO
+            voiceEngine.speak("$problemaCorreo Dilo o escríbelo.", listenAfter = true)
             return
         }
 
@@ -296,7 +396,7 @@ class RegisterViewModel @Inject constructor(
                     contrasena = state.contrasena,
                     nombreCompleto = state.nombreCompleto,
                     origen = state.institucion.origen,
-                    email = state.email.ifBlank { null },
+                    email = state.email,
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -307,22 +407,7 @@ class RegisterViewModel @Inject constructor(
                 voiceEngine.speak(message)
                 return@launch
             }
-            when (val result = outcome) {
-                is RegisterResult.Success -> {
-                    _uiState.value = state.copy(isSubmitting = false)
-                    aceptacionPoliticas.registrar()
-                    cues.play(FeedbackCues.Cue.SUCCESS)
-                    // Sin voz aquí: a continuación se abre el Dashboard, que da la bienvenida personalizada.
-                    _registerSucceeded.tryEmit(Unit)
-                }
-                RegisterResult.UsernameTaken -> {
-                    cues.play(FeedbackCues.Cue.ERROR)
-                    val message = "Ese nombre de usuario ya existe. Di o escribe otro."
-                    _uiState.value = state.copy(isSubmitting = false, errorMessage = message, nombreUsuario = "")
-                    voiceEngine.speak(message)
-                    voiceTarget = RegisterVoiceTarget.USUARIO
-                }
-            }
+            alTerminar(state, outcome)
         }
     }
 }

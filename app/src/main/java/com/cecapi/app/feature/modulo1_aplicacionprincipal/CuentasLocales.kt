@@ -6,6 +6,11 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.cecapi.app.core.data.AccountEraser
 import com.cecapi.app.core.model.ModuloCecapi
+import com.cecapi.app.core.politicas.Politicas
+import com.cecapi.app.core.servidor.CuentasAlia
+import com.cecapi.app.core.servidor.RespuestaCuenta
+import com.cecapi.app.core.servidor.SesionAlia
+import com.cecapi.app.core.voice.DeviceSettings
 import com.cecapi.app.core.util.PasswordHasher
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.ServicioDeCuentas.EditarPerfilResult
 import com.cecapi.app.core.util.PasswordRules
@@ -26,11 +31,19 @@ import javax.inject.Singleton
 sealed interface LoginResult {
     data class Success(val usuario: UsuarioEntity) : LoginResult
     data object InvalidCredentials : LoginResult
+
+    /** El servidor explica por qué no se puede entrar (falta confirmar el correo, demasiados intentos, sin conexión). */
+    data class Rechazado(val motivo: String) : LoginResult
 }
 
 sealed interface RegisterResult {
     data class Success(val usuario: UsuarioEntity) : RegisterResult
     data object UsernameTaken : RegisterResult
+
+    /** El servidor mandó un código al correo: falta confirmarlo. */
+    data object NecesitaCodigo : RegisterResult
+
+    data class Rechazado(val motivo: String) : RegisterResult
 }
 
 private val Context.sessionStore by preferencesDataStore(name = "remembered_session")
@@ -43,8 +56,14 @@ class CuentasLocales @Inject constructor(
     private val configuracionUsuarioDao: ConfiguracionUsuarioDao,
     private val accountEraser: AccountEraser,
     private val voiceEngine: VoiceEngine,
-    private val sesionAlia: com.cecapi.app.core.servidor.SesionAlia,
+    private val sesionAlia: SesionAlia,
+    private val cuentasAlia: CuentasAlia,
+    private val deviceSettings: DeviceSettings,
 ) : ServicioDeCuentas {
+    /** Los usuarios cuya cuenta vive en el servidor (las demás son cuentas antiguas, solo de este teléfono). */
+    private val enServidor get() = context.getSharedPreferences("cuentas_en_servidor", Context.MODE_PRIVATE)
+    private fun estaEnServidor(usuario: String) = enServidor.getBoolean(usuario.uppercase(), false)
+
     private val _currentUser = MutableStateFlow<UsuarioEntity?>(null)
     override val currentUser: StateFlow<UsuarioEntity?> = _currentUser.asStateFlow()
 
@@ -63,22 +82,74 @@ class CuentasLocales @Inject constructor(
         _currentUser.value = usuario
     }
 
+    /**
+     * Una sola cuenta para la web, Windows y el teléfono: primero se pregunta al servidor. El teléfono guarda una copia
+     * (con la contraseña cifrada) para poder entrar sin internet a las funciones que no lo necesitan.
+     */
     override suspend fun login(nombreUsuario: String, contrasena: String): LoginResult {
-        val encontrado = usuarioDao.findByUsername(nombreUsuario.trim())
-            ?: return LoginResult.InvalidCredentials
-        if (!passwordMatches(encontrado.contrasenaHash, contrasena)) {
-            return LoginResult.InvalidCredentials
+        val identificador = DictadoDeDatos.quitarAcentos(nombreUsuario.trim())
+        return when (val r = cuentasAlia.acceder(identificador, contrasena)) {
+            is RespuestaCuenta.Bien -> {
+                val nombre = (r.usuario ?: identificador).uppercase()
+                val usuario = guardarCopia(nombre, contrasena, nombreCompleto = null, origen = "", email = null)
+                abrirSesionDeServidor(r.token!!, nombre)
+                completeLogin(usuario)
+                LoginResult.Success(usuario)
+            }
+            is RespuestaCuenta.Falla -> {
+                val local = usuarioDao.findByUsername(identificador)
+                    ?.takeIf { passwordMatches(it.contrasenaHash, contrasena) }
+                val sinServidor = r.codigo == 0 || r.codigo >= 500
+                when {
+                    // Sin internet entra con la copia; una cuenta antigua del teléfono sigue entrando como antes.
+                    local != null && (sinServidor || (r.codigo == 401 && !estaEnServidor(local.nombreUsuario))) -> {
+                        sesionAlia.cerrar()
+                        completeLogin(local)
+                        LoginResult.Success(local)
+                    }
+                    sinServidor -> LoginResult.Rechazado(r.mensaje)
+                    r.codigo == 403 || r.codigo == 429 -> LoginResult.Rechazado(r.mensaje)
+                    else -> LoginResult.InvalidCredentials
+                }
+            }
         }
-        // Una cuenta con el SHA-256 de antes se vuelve a guardar con Argon2id ahora que se conoce la contraseña.
-        val usuario = if (PasswordHasher.necesitaActualizar(encontrado.contrasenaHash)) {
-            val nuevoHash = conArgon2(PasswordRules.normalize(contrasena))
-            usuarioDao.actualizarContrasena(encontrado.id, nuevoHash)
-            encontrado.copy(contrasenaHash = nuevoHash)
-        } else {
-            encontrado
+    }
+
+    /** Crea o actualiza la copia del teléfono de una cuenta del servidor. */
+    private suspend fun guardarCopia(
+        nombre: String,
+        contrasena: String,
+        nombreCompleto: String?,
+        origen: String,
+        email: String?,
+    ): UsuarioEntity {
+        val hash = conArgon2(PasswordRules.normalize(contrasena))
+        val existente = usuarioDao.findByUsername(nombre)
+        enServidor.edit().putBoolean(nombre.uppercase(), true).apply()
+        if (existente != null) {
+            usuarioDao.actualizarContrasena(existente.id, hash)
+            email?.trim()?.ifBlank { null }?.let { usuarioDao.actualizarEmail(existente.id, it) }
+            return usuarioDao.findById(existente.id) ?: existente.copy(contrasenaHash = hash)
         }
-        completeLogin(usuario)
-        return LoginResult.Success(usuario)
+        val institucion = origen.trim()
+        val nuevo = UsuarioEntity(
+            nombreUsuario = nombre.uppercase(),
+            contrasenaHash = hash,
+            nombreCompleto = nombreCompleto?.trim()?.ifBlank { null } ?: nombre.lowercase().replaceFirstChar { it.uppercase() },
+            email = email?.trim()?.ifBlank { null },
+            aceptoAdultoEn = System.currentTimeMillis(),
+            institucionSolicitada = institucion.ifBlank { null },
+            solicitaValidacion = institucion.isNotBlank(),
+            revisionCuenta = "nueva",
+        )
+        return nuevo.copy(id = usuarioDao.insert(nuevo))
+    }
+
+    private suspend fun abrirSesionDeServidor(token: String, usuario: String) {
+        sesionAlia.abrir(token, usuario)
+        // La cuenta exige 18 años y aceptar las políticas: la inteligencia artificial queda lista sin otro paso.
+        deviceSettings.setAiEnabled(true)
+        cuentasAlia.registrarAceptacion(token, Politicas.VERSION, java.time.Instant.now().toString())
     }
 
     /**
@@ -108,42 +179,82 @@ class CuentasLocales @Inject constructor(
         origen: String,
         email: String?,
     ): RegisterResult {
-        val nombreNormalizado = nombreUsuario.trim().uppercase()
-        // La tabla no tiene un índice único en el nombre de usuario, así que la verificación de duplicados debe ser explícita.
-        if (usuarioDao.findByUsername(nombreNormalizado) != null) return RegisterResult.UsernameTaken
-        val institucion = origen.trim()
-        // Todos empiezan como usuarios. Si eligieron una institución, queda la solicitud pendiente; la institución
-        // la valida después, y solo entonces pasa a ser su institución.
-        val usuario = UsuarioEntity(
-            nombreUsuario = nombreNormalizado,
-            contrasenaHash = conArgon2(PasswordRules.normalize(contrasena)),
-            nombreCompleto = nombreCompleto.trim(),
-            email = email?.trim()?.ifBlank { null },
-            aceptoAdultoEn = System.currentTimeMillis(),
-            institucionSolicitada = institucion.ifBlank { null },
-            solicitaValidacion = institucion.isNotBlank(),
-            revisionCuenta = "nueva",
-        )
-        val nuevoId = usuarioDao.insert(usuario)
-        if (nuevoId <= 0) return RegisterResult.UsernameTaken
-
-        val usuarioCreado = usuario.copy(id = nuevoId)
-        completeLogin(usuarioCreado)
-        return RegisterResult.Success(usuarioCreado)
+        val nombre = DictadoDeDatos.quitarAcentos(nombreUsuario.trim()).uppercase()
+        // Una cuenta antigua de este teléfono se puede pasar al servidor si quien la crea sabe su contraseña.
+        val local = usuarioDao.findByUsername(nombre)
+        if (local != null && (estaEnServidor(nombre) || !passwordMatches(local.contrasenaHash, contrasena))) {
+            return RegisterResult.UsernameTaken
+        }
+        val correo = email?.trim().orEmpty()
+        return when (val r = cuentasAlia.registrar(nombre, correo, contrasena, Politicas.VERSION)) {
+            is RespuestaCuenta.Bien ->
+                if (r.requiereCodigo) {
+                    RegisterResult.NecesitaCodigo
+                } else {
+                    when (val entrada = cuentasAlia.acceder(correo, contrasena)) {
+                        is RespuestaCuenta.Bien -> terminarRegistro(entrada.token!!, nombre, contrasena, nombreCompleto, origen, correo)
+                        is RespuestaCuenta.Falla -> RegisterResult.Rechazado(entrada.mensaje)
+                    }
+                }
+            is RespuestaCuenta.Falla -> RegisterResult.Rechazado(r.mensaje)
+        }
     }
+
+    override suspend fun confirmarCodigo(
+        codigo: String,
+        nombreUsuario: String,
+        contrasena: String,
+        nombreCompleto: String,
+        origen: String,
+        email: String,
+    ): RegisterResult = when (val r = cuentasAlia.verificar(email, codigo)) {
+        is RespuestaCuenta.Bien -> terminarRegistro(r.token!!, nombreUsuario.trim().uppercase(), contrasena, nombreCompleto, origen, email)
+        is RespuestaCuenta.Falla -> RegisterResult.Rechazado(r.mensaje)
+    }
+
+    private suspend fun terminarRegistro(
+        token: String,
+        nombre: String,
+        contrasena: String,
+        nombreCompleto: String,
+        origen: String,
+        email: String,
+    ): RegisterResult {
+        val usuario = guardarCopia(nombre, contrasena, nombreCompleto, origen, email)
+        usuarioDao.actualizarNombre(usuario.id, nombreCompleto.trim())
+        val completo = usuario.copy(nombreCompleto = nombreCompleto.trim())
+        abrirSesionDeServidor(token, nombre)
+        completeLogin(completo)
+        return RegisterResult.Success(completo)
+    }
+
+    override suspend fun pedirCodigoDeRecuperacion(email: String): String? =
+        (cuentasAlia.recuperar(email) as? RespuestaCuenta.Falla)?.mensaje
+
+    override suspend fun cambiarContrasenaConCodigo(email: String, codigo: String, nueva: String): String? =
+        (cuentasAlia.restablecer(email, codigo, nueva) as? RespuestaCuenta.Falla)?.mensaje
 
     private var logoutNoticePending = false
 
     override fun logout() {
         _currentUser.value = null
+        val token = sesionAlia.token
         sesionAlia.cerrar()
+        if (token != null) scope.launch { cuentasAlia.salir(token) }
         logoutNoticePending = true
         scope.launch { context.sessionStore.edit { it.remove(KEY_REMEMBERED_USER_ID) } }
     }
 
-    /** Borra la cuenta de la persona con sesión iniciada y todos sus datos, y luego cierra sesión. False cuando nadie tiene sesión iniciada. */
-    override suspend fun deleteCurrentAccount(): Boolean {
+    /** Borra la cuenta en el servidor y en el teléfono, y cierra sesión. Si el servidor no la borra, no se borra nada. */
+    override suspend fun deleteCurrentAccount(contrasena: String): Boolean {
         val user = _currentUser.value ?: return false
+        if (estaEnServidor(user.nombreUsuario)) {
+            val token = sesionAlia.token
+                ?: (cuentasAlia.acceder(user.nombreUsuario, contrasena) as? RespuestaCuenta.Bien)?.token
+                ?: return false
+            if (cuentasAlia.eliminarCuenta(token, contrasena) !is RespuestaCuenta.Bien) return false
+            enServidor.edit().remove(user.nombreUsuario.uppercase()).apply()
+        }
         accountEraser.erase(user.id)
         logout()
         return true
@@ -165,6 +276,9 @@ class CuentasLocales @Inject constructor(
         val user = _currentUser.value ?: return EditarPerfilResult.SinSesion
         if (!passwordMatches(user.contrasenaHash, contrasenaActual)) {
             return EditarPerfilResult.ContrasenaActualIncorrecta
+        }
+        if (!nuevaContrasena.isNullOrBlank() && estaEnServidor(user.nombreUsuario)) {
+            return EditarPerfilResult.ContrasenaSeCambiaConCodigo
         }
         val nombreLimpio = nombreCompleto.trim().ifBlank { user.nombreCompleto }
         usuarioDao.actualizarNombre(user.id, nombreLimpio)

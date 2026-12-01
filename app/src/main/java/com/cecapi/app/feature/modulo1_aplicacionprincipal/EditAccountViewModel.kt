@@ -152,6 +152,8 @@ class EditAccountViewModel @Inject constructor(
     }
 
     /** Paso 2: con la contraseña correcta se pide una confirmación explícita; no se borra nada todavía. */
+    private var contrasenaDeBorrado = ""
+
     fun onContrasenaBorrado(contrasena: String) {
         val user = currentUser.value ?: return
         viewModelScope.launch {
@@ -161,6 +163,7 @@ class EditAccountViewModel @Inject constructor(
                 voiceEngine.speak("Esa no es tu contraseña. No borré nada. Inténtalo otra vez o di cancelar.", listenAfter = true)
                 return@launch
             }
+            contrasenaDeBorrado = contrasena
             _pasoBorrado.value = PasoBorrado.CONFIRMAR
             cues.play(FeedbackCues.Cue.WARNING)
             voiceEngine.speak(
@@ -174,9 +177,14 @@ class EditAccountViewModel @Inject constructor(
         if (_pasoBorrado.value != PasoBorrado.CONFIRMAR) return
         _pasoBorrado.value = PasoBorrado.NINGUNO
         viewModelScope.launch {
-            if (sessionRepository.deleteCurrentAccount()) {
+            val borrada = sessionRepository.deleteCurrentAccount(contrasenaDeBorrado)
+            contrasenaDeBorrado = ""
+            if (borrada) {
                 voiceEngine.speak("Listo. Borré tu cuenta y tus datos.")
                 _loggedOut.tryEmit(Unit)
+            } else {
+                cues.play(FeedbackCues.Cue.ERROR)
+                voiceEngine.speak("No pude borrar tu cuenta en el servidor, así que no borré nada. Revisa tu internet e inténtalo otra vez.")
             }
         }
     }
@@ -215,6 +223,13 @@ class EditAccountViewModel @Inject constructor(
                     cues.play(FeedbackCues.Cue.ERROR)
                     voiceEngine.speak("Esa no es tu contraseña actual. No guardé nada.")
                     _errorMensaje.tryEmit("Esa no es tu contraseña actual.")
+                }
+                ServicioDeCuentas.EditarPerfilResult.ContrasenaSeCambiaConCodigo -> {
+                    cues.play(FeedbackCues.Cue.ERROR)
+                    voiceEngine.speak(
+                        "No guardé los cambios. Tu contraseña se cambia desde Iniciar sesión diciendo: olvidé mi contraseña. " +
+                            "Deja vacía la contraseña nueva para guardar lo demás.",
+                    )
                 }
                 ServicioDeCuentas.EditarPerfilResult.SinSesion -> {
                     voiceEngine.speak("No hay una sesión iniciada.")
