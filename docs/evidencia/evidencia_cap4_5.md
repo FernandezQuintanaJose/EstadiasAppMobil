@@ -434,3 +434,42 @@ Sin hacer (no comprobado): crear cuenta, bloqueo tras 10 intentos, barra fija, i
 ## C. Datos de personas
 
 No están en el repositorio. Los debe dar el equipo: coordinación y asesoría, prototipo del 13 de julio, razón real del hueco de octubre en los módulos 1 y 2, y visita al CECAPI (fecha, autorización, fotos).
+
+## Capturas y prueba del 1 de diciembre de 2026
+
+Código: `main`, commit `b411290` (versión 1.2.0). Teléfono: OPPO CPH2387, Android 12.
+
+Compilación: `./gradlew testDebugUnitTest assembleDebug`, correcta. **304 pruebas, 0 fallas, 0 omitidas** (`CuentaAliaTest`: 3 de 3; `DictadoDeDatosTest`: 3 de 3).
+
+Instalación como nueva: el teléfono no permitió `pm clear` (SecurityException). En su lugar se apartaron la base de datos, las preferencias y el DataStore, y se restauraron al terminar. Los permisos ya concedidos y los documentos guardados no se tocaron.
+
+### Texto que se ve en cada captura (`capturas/2026-12-01/`)
+
+La barra de estado y un botón flotante del teléfono salen en las imágenes. No se recortaron ni se editaron.
+
+| Archivo | Texto visible |
+|---|---|
+| `aceptacion_1_botones.png` | «Términos de uso y privacidad», «Antes de empezar», botones «Leer términos de uso» y «Leer políticas de privacidad», casilla sin marcar «Tengo 18 años o más y acepto los términos de uso y las políticas de privacidad» y el inicio del botón siguiente. |
+| `aceptacion_2_terminos.png` | Botones «Ocultar los términos» y «Leer políticas de privacidad»; «Parte 1 de 4: Qué es el asistente»; «Borrador a revisar por un asesor legal. Lo que va entre corchetes lo define CECAPI.»; «ALIA responde preguntas en español usando inteligencia artificial. Funciona en la página web, en la app para Android y en la app de escritorio para Windows.»; «Las apps se descargan solo desde la página del asistente o desde GitHub: el archivo APK para Android» (el texto sigue fuera de la imagen). |
+| `aceptacion_3_casilla.png` | «Leer políticas de privacidad», la casilla marcada (en verde), «Continuar» y «No acepto, salir de la aplicación». |
+| `iniciar_sesion.png` | «Cuenta», «Iniciar sesión», «Volver», «Usuario o correo» (ayuda: «Tu nombre de usuario»), «Contraseña» (ayuda: «Tu contraseña») y el micrófono con «Escuchando…». |
+| `crear_cuenta_correo.png` | «Crear cuenta», «Nueva cuenta», «Volver», «Confirma tu contraseña» (oculta), «Correo» con el ejemplo «correo@ejemplo.com», «Institución» y «Toca para hablar». No muestra correos reales. |
+| `crear_cuenta_codigo.png` | «Crear cuenta», «Nueva cuenta», «Volver», parte de la opción de institución, «Código del correo» con el campo vacío, el inicio de «Reenviar el código» y «Toca para hablar». |
+
+### Capturas anteriores añadidas
+
+Se tomaron antes de la versión 1.2.0, así que no muestran las cuentas en el servidor: `06_registro_usuario_AB.png`, `09_aviso_menores.png` y `10_crear_con_menor_y_datos_invalidos.png`. **La 06 no se recomienda para la memoria**: el campo del nombre muestra una frase ajena a la prueba.
+
+### Prueba de las cuentas (servidor publicado)
+
+| Punto | Resultado |
+|---|---|
+| 1. Crear cuenta escribiendo (con datos de prueba, escritos desde la computadora) | Parcial. El formulario se envió y la app pasó al paso «Código del correo». La confirmación del código: **no comprobada** (no se encontró el correo en el buzón consultado; la causa no se verificó). La cuenta de prueba quedó sin confirmar. |
+| 1. Crear cuenta por voz | No comprobado. |
+| 2. Iniciar sesión | No comprobado (solo se capturó la pantalla). |
+| 3. Iniciar sesión sin internet | No comprobado. |
+| 4. «Olvidé mi contraseña» por voz | No comprobado. |
+| 5. Pregunta a la inteligencia artificial, con y sin sesión | No comprobado. |
+| 6. Cerrar sesión y borrar la cuenta | No comprobado. |
+
+Observación: una contraseña de prueba con números fue rechazada con el mensaje «La contraseña solo puede tener letras, sin números ni símbolos. Dime otra contraseña.». Con solo letras, el formulario avanzó.
