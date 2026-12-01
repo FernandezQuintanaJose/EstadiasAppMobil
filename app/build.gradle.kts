@@ -24,8 +24,8 @@ android {
         applicationId = "com.cecapi.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         // Tráfico sin cifrar (http) solo en depuración, para probar contra un servidor local.
         manifestPlaceholders["permiteHttp"] = "false"
@@ -33,14 +33,12 @@ android {
         // Servidor del asistente (Módulo 3, backend/). Nunca la API de un proveedor de IA directo: su clave
         // quedaría dentro del APK. Se configura en local.properties (no se sube al repo); ver backend/PUBLICAR.md:
         //   cecapi.servidor=https://<nombre>.onrender.com   (o http://<IP-de-tu-PC>:8000 para probar en casa)
-        //   cecapi.claveApp=<CECAPI_CLAVE_APP del servidor>  (vacía si el servidor no pide clave)
+        // La app no lleva clave: cada persona entra con su cuenta de ALIA (como la web y Windows).
         val local = Properties().apply {
             rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
         }
         val servidor = local.getProperty("cecapi.servidor", "http://TU-IP-LOCAL:8000").trim()
-        val claveApp = local.getProperty("cecapi.claveApp", "").trim()
         buildConfigField("String", "AI_PROXY_BASE_URL", "\"$servidor\"")
-        buildConfigField("String", "AI_APP_KEY", "\"$claveApp\"")
 
         ndk {
             // La app se usa en teléfonos reales (arm64). El emulador de desarrollo agrega x86_64

@@ -155,6 +155,15 @@ fun CecapiNavGraph(navController: NavHostController = rememberNavController()) {
                     },
                     onOpenAccount = { navController.navigate(CecapiDestinations.EDIT_ACCOUNT) },
                     onOpenAccessibility = { navController.navigate(CecapiDestinations.ACCESSIBILITY) },
+                    onOpenCuentaAlia = { navController.navigate(CecapiDestinations.CUENTA_ALIA) },
+                )
+            }
+        }
+        composable(CecapiDestinations.CUENTA_ALIA) {
+            WakeScope {
+                com.cecapi.app.feature.modulo1_aplicacionprincipal.CuentaAliaScreen(
+                    onBack = { navController.popBackStack() },
+                    onVerPoliticas = { navController.navigate(CecapiDestinations.POLITICAS) },
                 )
             }
         }

@@ -70,13 +70,13 @@ object AiMessages {
     const val UNREACHABLE = "No pude conectar con el asistente inteligente. Intenta de nuevo en un momento."
     const val DISABLED = "La inteligencia artificial está desactivada. Actívala en Configuración."
     const val REJECTED = "El asistente no entendió esa solicitud. Prueba decirlo de otra forma."
-    const val NOT_AUTHORIZED = "El servidor del asistente no reconoce a esta versión de la app. Avisa a quien te la instaló."
+    const val NOT_AUTHORIZED = "Para usar la inteligencia artificial, entra a tu cuenta de ALIA en Configuración, opción Cuenta de ALIA."
 
     /** Se dice si la respuesta tarda: el servidor gratuito se duerme y tarda cerca de un minuto en despertar. */
     const val WAKING = "El servidor estaba dormido y está despertando. Puede tardar hasta un minuto. Sigo aquí."
 
     fun forFailure(error: Throwable): String = when ((error as? AiException)?.failure) {
-        AiFailure.RATE_LIMITED -> RATE_LIMITED
+        AiFailure.RATE_LIMITED -> error.message?.takeIf { it.isNotBlank() && "código" !in it } ?: RATE_LIMITED
         AiFailure.UNAVAILABLE -> UNAVAILABLE
         AiFailure.DISABLED -> DISABLED
         AiFailure.REJECTED -> error.message?.takeIf { it.isNotBlank() } ?: REJECTED
@@ -120,12 +120,13 @@ interface AiAssistantApi {
  *   POST <same server>/documento  body: {"pedido": "..."}  response: {"documento": "...", "aviso": null}
  *   POST <same server>/ver        body: {"imagen": "<base64>", "modo": "billete"|"escena"}  response: {"respuesta": "..."}
  *
- * Si el servidor tiene `CECAPI_CLAVE_APP`, cada petición lleva el encabezado `X-Clave-App` con
- * [BuildConfig.AI_APP_KEY] (sale de `cecapi.claveApp` en local.properties; ver backend/PUBLICAR.md).
+ * Cada petición lleva `Authorization: Bearer <token>` de la cuenta de ALIA ([SesionAlia]), como la web y
+ * Windows. La app no lleva ninguna clave: sin sesión no se llama al servidor.
  */
 @Singleton
 class ProxyAiAssistantApi @Inject constructor(
     private val intentFallback: IntentFallback,
+    private val sesion: com.cecapi.app.core.servidor.SesionAlia,
 ) : AiAssistantApi {
 
     override suspend fun ask(pregunta: String, contexto: List<String>): Result<String> =
@@ -179,7 +180,7 @@ class ProxyAiAssistantApi @Inject constructor(
     private fun classify(error: Throwable): Throwable = when {
         error is HttpError -> AiFailure.deEstado(error.code)?.let { falla ->
             // 400 de /ver: el servidor explica qué pasó con la foto con una frase que se puede decir.
-            val mensaje = if (falla == AiFailure.REJECTED) error.detail.orEmpty() else error.message.orEmpty()
+            val mensaje = if (falla == AiFailure.REJECTED || falla == AiFailure.RATE_LIMITED) error.detail.orEmpty() else error.message.orEmpty()
             AiException(falla, mensaje)
         } ?: error
         error is AiException -> error
@@ -195,13 +196,17 @@ class ProxyAiAssistantApi @Inject constructor(
                     AiException(AiFailure.DISABLED, "La inteligencia artificial está desactivada."),
                 )
             }
+            val token = sesion.token
+                ?: return@withContext Result.failure(AiException(AiFailure.NOT_AUTHORIZED, AiMessages.NOT_AUTHORIZED))
             // El servidor gratuito se duerme tras unos minutos sin uso y tarda cerca de un minuto en despertar:
             // se espera hasta TIMEOUT_READ_MS por la respuesta y, si ni siquiera se logró conectar, se reintenta una vez.
             var lastError: Throwable? = null
             repeat(ATTEMPTS) { attempt ->
                 try {
-                    return@withContext attemptPost(path, body)
+                    return@withContext attemptPost(path, body, token)
                 } catch (error: HttpError) {
+                    // La sesión venció o se cerró en otro lado: se olvida para que la persona vuelva a entrar.
+                    if (error.code == HttpURLConnection.HTTP_UNAUTHORIZED) sesion.cerrar()
                     // El servidor sí contestó (429, 503...): reintentar enseguida no ayuda.
                     return@withContext Result.failure(classify(error))
                 } catch (error: Exception) {
@@ -213,7 +218,7 @@ class ProxyAiAssistantApi @Inject constructor(
         }
 
     /** Una sola petición. Lanza [HttpError] si el servidor contestó con error, o la excepción de red si no hubo respuesta. */
-    private fun attemptPost(path: String, body: JSONObject): Result<JSONObject> {
+    private fun attemptPost(path: String, body: JSONObject, token: String): Result<JSONObject> {
         // La configuración puede ser el servidor ("http://IP:8000") o la URL completa anterior (".../preguntar"): ambas funcionan.
         val base = BuildConfig.AI_PROXY_BASE_URL.trimEnd('/').removeSuffix("/preguntar")
         val connection = (URL(base + path).openConnection() as HttpURLConnection).apply {
@@ -222,7 +227,7 @@ class ProxyAiAssistantApi @Inject constructor(
             connectTimeout = TIMEOUT_CONNECT_MS
             readTimeout = TIMEOUT_READ_MS
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            if (BuildConfig.AI_APP_KEY.isNotBlank()) setRequestProperty("X-Clave-App", BuildConfig.AI_APP_KEY)
+            setRequestProperty("Authorization", "Bearer $token")
         }
         try {
             connection.outputStream.use { it.write(body.toString().toByteArray(StandardCharsets.UTF_8)) }

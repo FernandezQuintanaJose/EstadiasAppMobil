@@ -45,6 +45,8 @@ class LoginViewModel @Inject constructor(
     private val wakeWordController: WakeWordController,
     private val attemptsStore: LoginAttemptsStore,
     private val cues: FeedbackCues,
+    private val cuentasAlia: com.cecapi.app.core.servidor.CuentasAlia,
+    private val sesionAlia: com.cecapi.app.core.servidor.SesionAlia,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -351,6 +353,15 @@ class LoginViewModel @Inject constructor(
                     // Sin voz aquí: a continuación se abre el Dashboard, que da la bienvenida personalizada.
                     _uiState.update { it.copy(isSubmitting = false) }
                     _loginSucceeded.tryEmit(Unit)
+                    // Si la persona tiene la misma cuenta en ALIA (web o Windows), la IA queda lista sin otro paso.
+                    if (sesionAlia.token == null) {
+                        launch {
+                            val r = cuentasAlia.acceder(username, password)
+                            if (r is com.cecapi.app.core.servidor.RespuestaCuenta.Bien && r.token != null) {
+                                sesionAlia.abrir(r.token, r.usuario ?: username)
+                            }
+                        }
+                    }
                 }
                 LoginResult.InvalidCredentials -> onFailedLogin()
             }

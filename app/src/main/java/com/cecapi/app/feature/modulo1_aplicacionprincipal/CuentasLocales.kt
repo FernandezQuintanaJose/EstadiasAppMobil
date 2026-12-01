@@ -43,6 +43,7 @@ class CuentasLocales @Inject constructor(
     private val configuracionUsuarioDao: ConfiguracionUsuarioDao,
     private val accountEraser: AccountEraser,
     private val voiceEngine: VoiceEngine,
+    private val sesionAlia: com.cecapi.app.core.servidor.SesionAlia,
 ) : ServicioDeCuentas {
     private val _currentUser = MutableStateFlow<UsuarioEntity?>(null)
     override val currentUser: StateFlow<UsuarioEntity?> = _currentUser.asStateFlow()
@@ -135,6 +136,7 @@ class CuentasLocales @Inject constructor(
 
     override fun logout() {
         _currentUser.value = null
+        sesionAlia.cerrar()
         logoutNoticePending = true
         scope.launch { context.sessionStore.edit { it.remove(KEY_REMEMBERED_USER_ID) } }
     }

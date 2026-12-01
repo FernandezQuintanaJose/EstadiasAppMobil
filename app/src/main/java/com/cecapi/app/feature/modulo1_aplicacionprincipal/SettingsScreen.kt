@@ -114,6 +114,7 @@ fun SettingsScreen(
     onLoggedOut: () -> Unit,
     onOpenAccount: () -> Unit,
     onOpenAccessibility: () -> Unit,
+    onOpenCuentaAlia: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val simpleMode by viewModel.simpleMode.collectAsState()
@@ -225,6 +226,13 @@ fun SettingsScreen(
                     sub = "Abre los ajustes del teléfono para activarlo o apagarlo",
                     section = Sections.Settings,
                     onClick = { abrirAjustesDeAccesibilidad(contexto) },
+                )
+                BigBtn(
+                    icon = Icons.Filled.Person,
+                    label = "Cuenta de ALIA",
+                    sub = "Para usar la inteligencia artificial. La misma de la página web",
+                    section = Sections.Settings,
+                    onClick = onOpenCuentaAlia,
                 )
                 if (user != null) {
                     BigBtn(
