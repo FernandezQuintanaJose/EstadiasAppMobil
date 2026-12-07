@@ -1,7 +1,6 @@
 package com.cecapi.app.feature.modulo10_accesibilidad
 
 import android.accessibilityservice.AccessibilityServiceInfo
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -12,11 +11,11 @@ object AccesibilidadActiva {
 
     fun estaActivo(context: Context): Boolean {
         val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager ?: return false
-        val esperado = ComponentName(context, AccesibilidadServicio::class.java)
+        // En debug el servicio principal es el lector ALIA y el antiguo ya no se declara.
+        // Basta con que haya un servicio de accesibilidad habilitado en este paquete.
         return manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
             .any { info ->
-                val servicio = info.resolveInfo.serviceInfo
-                ComponentName(servicio.packageName, servicio.name) == esperado
+                info.resolveInfo?.serviceInfo?.packageName == context.packageName
             }
     }
 

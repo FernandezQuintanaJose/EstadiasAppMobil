@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Texto que Android muestra en Ajustes de accesibilidad para ALIA. -->
+    <string name="prototype_accessibility_description">ALIA lee en voz alta el contenido visible de la pantalla y permite navegar por gestos: desliza a la derecha o a la izquierda para recorrer textos, listas y controles; arriba o abajo para cambiar de categoría; doble toque para activar. No usa OCR ni visión artificial.</string>
+</resources>

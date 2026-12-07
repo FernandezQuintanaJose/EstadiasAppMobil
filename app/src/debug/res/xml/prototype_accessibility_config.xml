@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Configuración del servicio de accesibilidad principal de ALIA (solo debug).
+
+    - Exploración táctil y lectura del árbol: sí (necesaria para recibir gestos).
+      El flag de solicitud se agrega en onServiceConnected solo si no hay otro
+      lector con salida hablada activo; no se pide estáticamente.
+    - Filtro de teclas de volumen: sí (se devuelve false para no consumirlas).
+    - Captura de pantalla, OCR/visión y gestos de dispatch: no.
+    - isAccessibilityTool: no se declara (queda pendiente de validación).
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeViewHoverEnter|typeViewHoverExit|typeViewAccessibilityFocused|typeViewAccessibilityFocusCleared|typeWindowStateChanged|typeWindowsChanged|typeWindowContentChanged|typeViewScrolled|typeViewTextChanged|typeViewSelected|typeAnnouncement"
+    android:accessibilityFeedbackType="feedbackSpoken"
+    android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagRequestFilterKeyEvents"
+    android:canRequestFilterKeyEvents="true"
+    android:canRequestTouchExplorationMode="true"
+    android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="false"
+    android:description="@string/prototype_accessibility_description"
+    android:notificationTimeout="100" />

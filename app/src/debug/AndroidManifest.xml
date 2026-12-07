@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Manifiesto exclusivo del source set debug.
+    No modifica el manifiesto principal: el manifest merger agrega estos
+    componentes solo al APK de depuración. El APK de release no los incluye.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+
+        <activity
+            android:name=".prototype.PrototypeActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.Cecapi" />
+
+        <!--
+            El servicio antiguo de CECAPI (describía imágenes y leía con OCR) se retira
+            únicamente de la compilación debug. Así Ajustes de accesibilidad muestra solo
+            el lector ALIA actual. El manifiesto principal y el APK de release no cambian.
+        -->
+        <service
+            android:name="com.cecapi.app.feature.modulo10_accesibilidad.AccesibilidadServicio"
+            tools:node="remove" />
+
+        <!--
+            Servicio de accesibilidad principal de ALIA en debug. exported=true es obligatorio
+            para que el sistema lo enlace; BIND_ACCESSIBILITY_SERVICE es un permiso de firma
+            que solo tiene el sistema. No declara isAccessibilityTool.
+        -->
+        <service
+            android:name=".prototype.PrototypeAccessibilityService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/prototype_accessibility_config" />
+        </service>
+
+        <!--
+            FGS de micrófono de prueba. No es el ListeningService de producción y
+            no exige sesión. Se inicia desde la actividad visible o, si Android lo
+            permite, desde el doble volumen del servicio de accesibilidad.
+        -->
+        <service
+            android:name=".prototype.PrototypeMicService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+    </application>
+
+</manifest>
