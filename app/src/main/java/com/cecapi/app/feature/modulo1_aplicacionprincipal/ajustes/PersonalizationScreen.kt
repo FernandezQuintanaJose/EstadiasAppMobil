@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.ajustes
 import androidx.activity.compose.BackHandler
 import com.cecapi.app.core.ui.iluminable
 import com.cecapi.app.core.theme.CecapiSurface

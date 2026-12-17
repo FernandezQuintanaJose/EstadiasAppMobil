@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.ajustes
 import com.cecapi.app.core.voice.SubmenuPorVoz
 import com.cecapi.app.core.navigation.CecapiDestinations
 import androidx.lifecycle.ViewModel
@@ -17,6 +16,7 @@ import com.cecapi.app.core.voice.VoiceOption
 import com.cecapi.app.core.voice.VoiceProfile
 import com.cecapi.app.core.voice.VoiceState
 import com.cecapi.app.core.voice.VoiceText
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.CommandCatalog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

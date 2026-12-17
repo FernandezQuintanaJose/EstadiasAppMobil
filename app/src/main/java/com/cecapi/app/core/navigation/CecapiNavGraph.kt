@@ -21,11 +21,11 @@ import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.HomeScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.LoginScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.ChatsScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.GestionScreen
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.PersonalizationScreen
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.ajustes.PersonalizationScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.RankingScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.RegisterScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.SoporteScreen
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.SettingsScreen
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.ajustes.SettingsScreen
 import com.cecapi.app.feature.modulo2_asistentevoz.VoiceAssistantScreen
 import com.cecapi.app.feature.modulo3_asistenteinteligente.AiAssistantScreen
 import com.cecapi.app.feature.modulo4_lectordocumentos.DocumentReaderScreen

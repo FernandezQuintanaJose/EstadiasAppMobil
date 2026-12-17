@@ -60,7 +60,7 @@ import com.cecapi.app.core.ui.OfflineBanner
 import com.cecapi.app.core.util.openTtsSettings
 import com.cecapi.app.core.voice.VoiceMessages
 import com.cecapi.app.core.voice.VoiceState
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.abrirAjustesDeAccesibilidad
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.ajustes.abrirAjustesDeAccesibilidad
 
 @Composable
 fun HomeScreen(
