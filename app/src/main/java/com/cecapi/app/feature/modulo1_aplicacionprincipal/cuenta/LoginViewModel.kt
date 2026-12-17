@@ -10,7 +10,7 @@ import com.cecapi.app.core.voice.VoiceMessages
 import com.cecapi.app.core.voice.VoiceState
 import com.cecapi.app.core.voice.VoiceText
 import com.cecapi.app.core.voice.WakeWordController
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.CommandCatalog
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.comandos.CommandCatalog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow

@@ -36,7 +36,7 @@ import com.cecapi.app.core.voice.DeviceSettings
 import com.cecapi.app.core.voice.GlobalVoiceCommands
 import com.cecapi.app.core.voice.LaunchRequests
 import com.cecapi.app.core.voice.ScreenContext
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.AssistCommands
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.comandos.AssistCommands
 import com.cecapi.app.feature.modulo3_asistenteinteligente.AiResolverSetup
 import com.cecapi.app.core.voice.VoiceEngine
 import com.cecapi.app.core.voice.WakeWordController

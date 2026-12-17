@@ -10,6 +10,7 @@ import com.cecapi.app.core.voice.FeedbackCues
 import com.cecapi.app.core.voice.VoiceEngine
 import com.cecapi.app.core.voice.VoiceState
 import com.cecapi.app.core.voice.VoiceText
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.comandos.CommandCatalog
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.RolePermissions
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.ServicioDeCuentas
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.CambioCuentaDao

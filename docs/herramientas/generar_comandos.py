@@ -13,7 +13,7 @@ import re
 import subprocess
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
-CATALOGO = RAIZ / "app/src/main/java/com/cecapi/app/feature/modulo1_aplicacionprincipal/CommandCatalog.kt"
+CATALOGO = RAIZ / "app/src/main/java/com/cecapi/app/feature/modulo1_aplicacionprincipal/comandos/CommandCatalog.kt"
 ALTERNATIVAS = RAIZ / "app/src/main/java/com/cecapi/app/core/voice/CommandAlternatives.kt"
 SALIDA = RAIZ / "docs/referencia/comandos.md"
 

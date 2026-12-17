@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.comandos
 import com.cecapi.app.core.voice.CommandAlternatives
 import com.cecapi.app.core.voice.DeviceSettings
 import com.cecapi.app.core.voice.HelpTopics

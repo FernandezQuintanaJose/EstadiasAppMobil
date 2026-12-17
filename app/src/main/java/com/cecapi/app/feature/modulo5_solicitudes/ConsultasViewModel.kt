@@ -12,7 +12,7 @@ import com.cecapi.app.core.voice.VoiceEngine
 import com.cecapi.app.core.voice.VoiceMessages
 import com.cecapi.app.core.voice.VoiceState
 import com.cecapi.app.core.voice.VoiceText
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.CommandCatalog
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.comandos.CommandCatalog
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.ServicioDeCuentas
 import com.cecapi.app.feature.modulo3_asistenteinteligente.AiAssistantRepository
 import com.cecapi.app.feature.modulo3_asistenteinteligente.AiMessages

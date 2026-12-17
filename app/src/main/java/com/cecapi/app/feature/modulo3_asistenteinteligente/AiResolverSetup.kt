@@ -13,7 +13,7 @@ import javax.inject.Singleton
  * getter always reads as null — the AI switch in Configuración turned a gate on that had nothing behind it,
  * and every search that should have reached the AI just said "no entendí" instead.
  * Constructing this class (the activity injects it) registers it, the same way
- * [com.cecapi.app.feature.modulo1_aplicacionprincipal.AssistCommands] registers itself.
+ * [com.cecapi.app.feature.modulo1_aplicacionprincipal.comandos.AssistCommands] registers itself.
  */
 @Singleton
 class AiResolverSetup @Inject constructor(

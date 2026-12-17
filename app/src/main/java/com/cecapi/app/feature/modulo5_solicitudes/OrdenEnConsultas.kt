@@ -1,7 +1,7 @@
 package com.cecapi.app.feature.modulo5_solicitudes
 
 import com.cecapi.app.core.voice.VoiceText
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.SessionCommands
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.comandos.SessionCommands
 
 /**
  * Órdenes para la app que se dicen estando en Consultas. Ahí todo lo oído se toma como una pregunta, así que

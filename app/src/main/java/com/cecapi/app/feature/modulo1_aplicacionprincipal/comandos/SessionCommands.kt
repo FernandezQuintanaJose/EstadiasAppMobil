@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.comandos
 import com.cecapi.app.core.voice.VoiceText
 
 /** Voice phrases for ending the session or leaving the app, shared by the home and dashboard screens. */
