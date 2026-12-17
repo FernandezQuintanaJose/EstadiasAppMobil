@@ -20,7 +20,7 @@ import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.EditAccountScre
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.HomeScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.LoginScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.chats.ChatsScreen
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.GestionScreen
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.gestion.GestionScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.ajustes.PersonalizationScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.ranking.RankingScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.RegisterScreen
