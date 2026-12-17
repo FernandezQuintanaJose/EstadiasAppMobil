@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio
 import com.cecapi.app.core.model.ModuloCecapi
 import com.cecapi.app.core.navigation.CecapiDestinations
 import com.cecapi.app.core.ui.MenuItem

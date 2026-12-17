@@ -2,6 +2,7 @@ package com.cecapi.app.feature.modulo1_aplicacionprincipal
 
 import androidx.room.Dao
 import androidx.room.Query
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioDao
 import kotlinx.coroutines.flow.Flow
 
 /** One row of the individual ranking: a person and their points in Actividades. */

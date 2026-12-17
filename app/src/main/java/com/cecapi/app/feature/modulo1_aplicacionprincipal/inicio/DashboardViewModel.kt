@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cecapi.app.core.model.ModuloCecapi
@@ -16,6 +15,8 @@ import com.cecapi.app.core.voice.DeviceSettings
 import com.cecapi.app.core.voice.FeedbackCues
 import com.cecapi.app.core.voice.IntentFallback
 import com.cecapi.app.core.voice.VoiceMessages
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.CommandCatalog
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.SessionCommands
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.ServicioDeCuentas
 import com.cecapi.app.notifications.NotificationReader
 import com.cecapi.app.core.voice.VoiceEngine

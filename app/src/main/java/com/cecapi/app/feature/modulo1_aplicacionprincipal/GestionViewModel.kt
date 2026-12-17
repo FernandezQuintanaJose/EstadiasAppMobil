@@ -12,6 +12,13 @@ import com.cecapi.app.core.voice.VoiceState
 import com.cecapi.app.core.voice.VoiceText
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.RolePermissions
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.ServicioDeCuentas
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.CambioCuentaDao
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.CambioCuentaEntity
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.IncidenciaDao
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.IncidenciaEntity
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.RolUsuario
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioDao
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow

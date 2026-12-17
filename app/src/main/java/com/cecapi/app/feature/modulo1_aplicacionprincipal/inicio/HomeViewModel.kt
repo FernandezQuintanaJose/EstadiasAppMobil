@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.cecapi.app.core.model.ModuloCecapi
@@ -16,6 +15,9 @@ import com.cecapi.app.core.util.CrashGuard
 import com.cecapi.app.core.voice.VoiceText
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.CommandCatalog
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.ManualDeUso
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.SessionCommands
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.ServicioDeCuentas
 import dagger.hilt.android.qualifiers.ApplicationContext
 import com.cecapi.app.core.voice.AssistantPreferences

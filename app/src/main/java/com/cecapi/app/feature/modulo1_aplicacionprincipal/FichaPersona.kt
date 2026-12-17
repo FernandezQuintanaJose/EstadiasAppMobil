@@ -38,6 +38,8 @@ import com.cecapi.app.core.theme.Sections
 import com.cecapi.app.core.ui.BigBtn
 import com.cecapi.app.core.ui.BigBtnVariant
 import com.cecapi.app.core.ui.ScreenTopBar
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.RolUsuario
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioEntity
 
 /** Qué puede hacer quien mira la ficha sobre esta cuenta. */
 internal data class PermisosFicha(

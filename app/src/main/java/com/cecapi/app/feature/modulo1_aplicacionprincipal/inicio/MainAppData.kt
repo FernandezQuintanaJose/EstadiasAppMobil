@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Entity

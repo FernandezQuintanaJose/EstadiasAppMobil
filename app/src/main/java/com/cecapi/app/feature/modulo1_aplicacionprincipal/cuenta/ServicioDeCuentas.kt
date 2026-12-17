@@ -1,5 +1,5 @@
 package com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.UsuarioEntity
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioEntity
 import kotlinx.coroutines.flow.StateFlow
 
 /**

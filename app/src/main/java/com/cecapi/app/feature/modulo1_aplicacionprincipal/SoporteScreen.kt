@@ -52,6 +52,8 @@ import com.cecapi.app.core.ui.PantallaConMicrofono
 import com.cecapi.app.core.ui.NoticeBanner
 import com.cecapi.app.core.ui.ScreenTopBar
 import com.cecapi.app.core.voice.VoiceState
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.IncidenciaEntity
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.RolUsuario
 
 private enum class VistaAyuda { Menu, Preguntas, Manual, Reportes, Escribir, Responder }
 

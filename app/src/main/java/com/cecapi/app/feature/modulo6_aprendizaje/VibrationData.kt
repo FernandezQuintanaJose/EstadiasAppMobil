@@ -9,7 +9,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.UsuarioEntity
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioEntity
 import kotlinx.coroutines.flow.Flow
 
 // ---- Modulo 6: actividad de vibracion --------------------------------------

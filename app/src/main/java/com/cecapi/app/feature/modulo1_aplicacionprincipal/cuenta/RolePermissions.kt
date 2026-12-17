@@ -1,7 +1,7 @@
 package com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta
 
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.RolUsuario
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.UsuarioEntity
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.RolUsuario
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioEntity
 /**
  * Who can see or manage whom. Pure rules over two accounts' role, institution ([UsuarioEntity.origen]) and
  * teacher link ([UsuarioEntity.educadorId]) — no database access, so a screen or a test can check a case

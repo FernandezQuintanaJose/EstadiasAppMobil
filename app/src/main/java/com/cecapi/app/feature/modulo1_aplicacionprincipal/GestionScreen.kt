@@ -67,6 +67,9 @@ import com.cecapi.app.core.ui.PantallaConMicrofono
 import com.cecapi.app.core.ui.NoticeBanner
 import com.cecapi.app.core.ui.ScreenTopBar
 import com.cecapi.app.core.ui.voiceHint
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.IncidenciaEntity
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.RolUsuario
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioEntity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

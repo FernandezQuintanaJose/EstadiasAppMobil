@@ -1,15 +1,13 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio
+import com.cecapi.app.core.ui.LocalModoSimple
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Phone
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
-import com.cecapi.app.R
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,13 +18,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Hearing
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -46,9 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.cecapi.app.core.theme.CecapiAccent
-import com.cecapi.app.core.theme.CecapiBorder
+import com.cecapi.app.core.theme.CecapiError
 import com.cecapi.app.core.theme.CecapiEyebrowStyle
 import com.cecapi.app.core.theme.CecapiTextMuted
+import com.cecapi.app.core.theme.ModuleSection
 import com.cecapi.app.core.theme.Sections
 import com.cecapi.app.core.ui.BigBtn
 import com.cecapi.app.core.ui.desplazableConBarra
@@ -62,22 +66,37 @@ import com.cecapi.app.core.util.openTtsSettings
 import com.cecapi.app.core.voice.VoiceMessages
 import com.cecapi.app.core.voice.VoiceState
 
+
+/** Inicio con sesión abierta. Mismo diseño y comportamiento de voz que el inicio público, más los módulos propios del usuario. */
 @Composable
-fun HomeScreen(
-    onNavigateToLogin: () -> Unit,
-    onNavigateToRegister: () -> Unit,
-    onNavigateToModule: (String) -> Unit,
-    onNavigateToSettings: () -> Unit,
-    onSessionActive: () -> Unit = {},
-    viewModel: HomeViewModel = hiltViewModel(),
+fun DashboardScreen(
+    onModuleClick: (String) -> Unit,
+    onLoggedOut: () -> Unit,
+    viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val currentUser by viewModel.currentUser.collectAsState()
+    val enabledModules by viewModel.enabledModules.collectAsState()
     val voiceState by viewModel.voiceState.collectAsState()
     val isOnline by viewModel.isOnline.collectAsState()
     val assistantName by viewModel.assistantName.collectAsState()
-    val haySesion by viewModel.haySesion.collectAsState()
-    // La sesión recordada se restaura sola al abrir la app: con cuenta no hay nada que iniciar, se pasa al menú.
-    LaunchedEffect(haySesion) { if (haySesion) onSessionActive() }
+
+    LaunchedEffect(Unit) {
+        viewModel.navEvents.collect(onModuleClick)
+    }
+    // Salir de la app también libera el teléfono: la pantalla deja de mantenerse encendida y se libera el micrófono.
+    LaunchedEffect(Unit) {
+        viewModel.exitEvents.collect { (context as? Activity)?.finishAffinity() }
+    }
+    LaunchedEffect(currentUser) {
+        if (currentUser == null) onLoggedOut()
+    }
+    // Dashboard sigue activo debajo de las pantallas de módulo; solo reacciona al habla mientras se muestra.
+    DisposableEffect(Unit) {
+        viewModel.setScreenActive(true)
+        onDispose { viewModel.setScreenActive(false) }
+    }
+
     var hasMicPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
@@ -90,45 +109,14 @@ fun HomeScreen(
         hasMicPermission = granted
         if (granted) viewModel.onMicTapped() else viewModel.onMicPermissionDenied()
     }
-
-    LaunchedEffect(Unit) {
-        viewModel.navEvents.collect { event ->
-            when (event) {
-                is HomeNavEvent.GoToLogin -> onNavigateToLogin()
-                is HomeNavEvent.GoToRegister -> onNavigateToRegister()
-                is HomeNavEvent.GoToModule -> onNavigateToModule(event.route)
-                HomeNavEvent.GoToSettings -> onNavigateToSettings()
-                HomeNavEvent.ExitApp -> (context as? Activity)?.finishAffinity()
-                HomeNavEvent.OpenAccessibilitySettings -> abrirAjustesDeAccesibilidad(context)
-            }
-        }
-    }
-
-    // Pide el micrófono al entrar para que "hola" funcione desde el primer inicio, sin necesidad de un toque.
-    val entryPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        hasMicPermission = granted
-        if (!granted) viewModel.onMicPermissionDenied()
-    }
-    LaunchedEffect(Unit) {
-        if (!hasMicPermission) entryPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-    }
-
-    // Home sigue activo debajo de Login/Register; solo reacciona al habla mientras realmente se muestra.
-    DisposableEffect(Unit) {
-        viewModel.setScreenActive(true)
-        onDispose { viewModel.setScreenActive(false) }
-    }
-
-    // "Hola" (o el nombre del asistente) abre el micrófono, pero solo mientras se muestra esta pantalla.
+    // "Hola" (o el nombre del asistente) abre el micrófono mientras se muestra el dashboard.
     DisposableEffect(hasMicPermission) {
         viewModel.setWakeWordEnabled(hasMicPermission)
         onDispose { viewModel.setWakeWordEnabled(false) }
     }
 
     val listening = voiceState is VoiceState.Listening
-    val menu = viewModel.menu
+    val menu by viewModel.menu.collectAsState()
 
     // La barra del micrófono queda fija sobre el contenido que se desplaza (como en el prototipo de
     // Figma), no en línea dentro del flujo de scroll, para que siempre sea alcanzable sin importar
@@ -144,98 +132,32 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // La marca de la app: decorativa, el asistente ya dice su nombre en voz alta.
-            Image(
-                painter = painterResource(R.drawable.ic_logo_marca),
-                contentDescription = null,
-                modifier = Modifier.size(84.dp).padding(bottom = 8.dp),
-            )
+            val simple = LocalModoSimple.current
+            if (!simple) Text("ASISTENTE PARA PERSONAS INVIDENTES", style = CecapiEyebrowStyle, color = CecapiTextMuted, textAlign = TextAlign.Center)
             Text(
-                text = "ALIA",
-                style = CecapiEyebrowStyle,
-                color = CecapiTextMuted,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = "Hola, estoy",
+                text = "Hola,",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = if (listening) "escuchándote." else "esperándote.",
+                text = currentUser?.nombreCompleto.orEmpty(),
                 style = MaterialTheme.typography.headlineLarge,
                 color = CecapiAccent,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
             )
-            Text(
-                text = "En colaboración con CECAPI",
-                style = MaterialTheme.typography.bodyLarge,
-                color = CecapiTextMuted,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-        }
-
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BigBtn(
-                    icon = Icons.Filled.Lock,
-                    label = "Iniciar sesión",
-                    variant = BigBtnVariant.Accent,
-                    half = true,
-                    onClick = onNavigateToLogin,
-                    modifier = Modifier.weight(1f),
-                )
-                BigBtn(
-                    icon = Icons.Filled.PersonAdd,
-                    label = "Crear cuenta",
-                    half = true,
-                    onClick = viewModel::onCrearCuentaSelected,
-                    modifier = Modifier.weight(1f),
+            currentUser?.takeIf { !simple }?.let { user ->
+                Text(
+                    text = buildString {
+                        append(user.rol.replaceFirstChar { it.uppercase() })
+                        if (user.origen.isNotBlank()) append(" · ${user.origen}")
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CecapiTextMuted,
+                    textAlign = TextAlign.Center,
                 )
             }
-            HorizontalDivider(color = CecapiBorder, thickness = 1.dp)
-            // Cámara: una sola tarjeta (antes había dos, "Cámara Inteligente" y "Asistente del
-            // Entorno", que se veían como duplicadas). Lleva al mismo hub que ya elige entre leer
-            // texto o describir el entorno. Clasificación, Actividades y Chats piden cuenta, así
-            // que no se muestran aquí — solo aparecen ya con la sesión iniciada.
-            BigBtn(
-                icon = Icons.Filled.CameraAlt,
-                label = "Cámara",
-                section = Sections.Camera,
-                onClick = { viewModel.onMenuItemSelected(MenuItem.Camera) },
-            )
-            menu.firstOrNull { it.key == "REQUESTS" }?.let { documentos ->
-                BigBtn(
-                    icon = Icons.Filled.Description,
-                    label = documentos.title,
-                    section = Sections.Documents,
-                    onClick = { viewModel.onMenuItemSelected(documentos) },
-                )
-            }
-            BigBtn(
-                icon = Icons.Filled.Tune,
-                label = "Personalización",
-                section = Sections.Personalization,
-                onClick = { viewModel.onMenuItemSelected(MenuItem.Personalization) },
-            )
-            BigBtn(
-                icon = Icons.Filled.Settings,
-                label = "Configuración",
-                section = Sections.Settings,
-                onClick = viewModel::onSettingsSelected,
-            )
-            BigBtn(
-                icon = Icons.AutoMirrored.Filled.Help,
-                label = "Ayuda y soporte",
-                section = Sections.Ayuda,
-                onClick = viewModel::onAyudaSelected,
-            )
         }
 
         // Lo que dice la voz no se repite en pantalla. Solo queda visible lo que necesita atención.
@@ -256,6 +178,88 @@ fun HomeScreen(
             OfflineBanner(modifier = Modifier.padding(horizontal = 24.dp).padding(top = 16.dp))
         }
 
+        // Clasificación + Cuenta en media fila, Cámara, Consultas (con los chats dentro), Actividades,
+        // Personalización, Gestión (si aplica), Configuración, Cerrar sesión, Ayuda y soporte y
+        
+        val rol = currentUser?.rol?.let(RolUsuario::fromCodigo)
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BigBtn(
+                    icon = Icons.Filled.EmojiEvents,
+                    label = "Clasificación",
+                    section = Sections.Ranking,
+                    half = true,
+                    onClick = viewModel::onRankingSelected,
+                    modifier = Modifier.weight(1f),
+                )
+                BigBtn(
+                    icon = Icons.Filled.Person,
+                    label = "Cuenta",
+                    section = ModuleSection(color = Color(0xFF60A5FA), bg = Color(0xFF1A2740)),
+                    half = true,
+                    onClick = viewModel::onEditarCuentaSelected,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            BigBtn(
+                icon = Icons.Filled.CameraAlt,
+                label = "Cámara",
+                section = Sections.Camera,
+                onClick = { viewModel.onMenuItemSelected(MenuItem.Camera) },
+            )
+            menu.firstOrNull { it.key == "REQUESTS" }?.let { documentos ->
+                BigBtn(
+                    icon = Icons.Filled.Description,
+                    label = documentos.title,
+                    section = Sections.Documents,
+                    onClick = { viewModel.onMenuItemSelected(documentos) },
+                )
+            }
+            menu.firstOrNull { it.key == "LEARNING" }?.let { actividades ->
+                BigBtn(
+                    icon = Icons.Filled.Hearing,
+                    label = actividades.title,
+                    section = Sections.Activities,
+                    onClick = { viewModel.onMenuItemSelected(actividades) },
+                )
+            }
+            BigBtn(
+                icon = Icons.Filled.Tune,
+                label = "Personalización",
+                section = Sections.Personalization,
+                onClick = { viewModel.onMenuItemSelected(MenuItem.Personalization) },
+            )
+            if (rol == RolUsuario.ADMINISTRADOR || rol == RolUsuario.DIRECTIVO || rol == RolUsuario.EDUCADOR) {
+                BigBtn(
+                    icon = Icons.Filled.AdminPanelSettings,
+                    label = "Gestión",
+                    variant = BigBtnVariant.Accent,
+                    onClick = viewModel::onGestionSelected,
+                )
+            }
+            BigBtn(
+                icon = Icons.Filled.Settings,
+                label = "Configuración",
+                section = Sections.Settings,
+                onClick = viewModel::onSettingsSelected,
+            )
+            BigBtn(
+                icon = Icons.AutoMirrored.Filled.Logout,
+                label = "Cerrar sesión",
+                variant = BigBtnVariant.Danger,
+                onClick = viewModel::onLogout,
+            )
+            // Ayuda y soporte es para cualquiera; el administrador ve ahí los mensajes de todos.
+            BigBtn(
+                icon = Icons.AutoMirrored.Filled.Help,
+                label = "Ayuda y soporte",
+                section = Sections.Ayuda,
+                onClick = viewModel::onSoporteSelected,
+            )
+        }
     }
 
         // El micrófono es el control principal de toda la app: queda fijo sobre el contenido
@@ -271,11 +275,7 @@ fun HomeScreen(
                 else -> "Di \"$assistantName\" o toca aquí"
             },
             onClick = {
-                if (hasMicPermission) {
-                    viewModel.onMicTapped()
-                } else {
-                    permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                }
+                if (hasMicPermission) viewModel.onMicTapped() else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             },
         )
     }
