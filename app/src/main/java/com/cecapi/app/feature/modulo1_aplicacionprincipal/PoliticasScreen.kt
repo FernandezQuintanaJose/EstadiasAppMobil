@@ -97,7 +97,7 @@ fun PoliticasScreen(
                 val elegidas = if (nombre == "privacidad") Politicas.privacidad else Politicas.terminos
                 lector.abrir(elegidas.size)
                 cambio++
-                viewModel.voiceEngine.speak("Parte 1 de ${elegidas.size}. " + elegidas.first().textoParaVoz, literal = true)
+                viewModel.voiceEngine.speak("Parte 1 de ${elegidas.size}. " + elegidas.first().textoParaVoz, literal = true, interrumpible = false)
             }
         }
         BigBtn(
@@ -129,7 +129,7 @@ fun PoliticasScreen(
                 icon = Icons.AutoMirrored.Filled.VolumeUp,
                 label = "Leer esta parte en voz alta",
                 sub = "Parte ${lector.indice + 1} de $total",
-                onClick = { viewModel.voiceEngine.speak("Parte ${lector.indice + 1} de $total. " + parte.textoParaVoz, literal = true) },
+                onClick = { viewModel.voiceEngine.speak("Parte ${lector.indice + 1} de $total. " + parte.textoParaVoz, literal = true, interrumpible = false) },
                 modifier = Modifier.padding(top = 16.dp),
             )
             BigBtn(
@@ -142,14 +142,14 @@ fun PoliticasScreen(
                 icon = Icons.AutoMirrored.Filled.ArrowForward,
                 label = if (lector.esUltima) "Última parte" else "Siguiente parte",
                 enabled = !lector.esUltima,
-                onClick = { if (lector.siguiente()) { cambio++; viewModel.voiceEngine.speak(partes[lector.indice].textoParaVoz, literal = true) } },
+                onClick = { if (lector.siguiente()) { cambio++; viewModel.voiceEngine.speak(partes[lector.indice].textoParaVoz, literal = true, interrumpible = false) } },
                 modifier = Modifier.padding(top = 12.dp),
             )
             if (lector.indice > 0) {
                 BigBtn(
                     icon = Icons.AutoMirrored.Filled.ArrowBack,
                     label = "Parte anterior",
-                    onClick = { if (lector.anterior()) { cambio++; viewModel.voiceEngine.speak(partes[lector.indice].textoParaVoz, literal = true) } },
+                    onClick = { if (lector.anterior()) { cambio++; viewModel.voiceEngine.speak(partes[lector.indice].textoParaVoz, literal = true, interrumpible = false) } },
                     modifier = Modifier.padding(top = 12.dp),
                 )
             }
