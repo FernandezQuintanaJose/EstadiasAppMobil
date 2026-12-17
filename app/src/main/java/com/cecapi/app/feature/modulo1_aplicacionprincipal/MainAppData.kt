@@ -10,6 +10,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Update
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.RolePermissions
 import kotlinx.coroutines.flow.Flow
 
 // ---- Módulo 1: Aplicación Principal Accesible -----------------------------
@@ -286,7 +287,7 @@ interface PermisosModuloDao {
  * A problem reported with the app or with someone from the institution (alumno), or with no institution
  * at all (usuario independiente). [destinoOrigen] is where it should be read: an institution's name, or
  * null when the reporter has none — then it goes straight to the administradores instead of being lost,
- * per [com.cecapi.app.feature.modulo1_aplicacionprincipal.RolePermissions.destinoDeIncidencia].
+ * per [com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.RolePermissions.destinoDeIncidencia].
  */
 @Entity(
     tableName = "incidencias",

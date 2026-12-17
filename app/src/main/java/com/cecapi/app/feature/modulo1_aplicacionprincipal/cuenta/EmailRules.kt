@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta
 /**
  * Revisa un correo sin salir del teléfono: forma válida y errores comunes de escritura. Que el buzón exista
  * solo lo confirma el servidor al mandar el código; esto evita gastar envíos en correos mal escritos.

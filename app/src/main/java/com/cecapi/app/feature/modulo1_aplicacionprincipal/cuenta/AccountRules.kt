@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta
 /**
  * Reglas de los datos de una cuenta nueva. Son las mismas que debe aplicar el servidor cuando las cuentas pasen
  * a Neon (ver docs/cuentas-servicio.md): el teléfono las revisa para avisar pronto, pero la última palabra es del servidor.

@@ -1,6 +1,5 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.DictadoDeContrasena.Resultado
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.DictadoDeContrasena.Resultado
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

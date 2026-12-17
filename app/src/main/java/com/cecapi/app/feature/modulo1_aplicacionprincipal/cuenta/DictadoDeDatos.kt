@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta
 import com.cecapi.app.core.voice.VoiceText
 
 /** Convierte lo que se dicta en el correo o el código de la cuenta, para que no haga falta escribir. */

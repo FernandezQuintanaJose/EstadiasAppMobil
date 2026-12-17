@@ -16,14 +16,14 @@ import androidx.compose.runtime.remember
 import com.cecapi.app.core.ui.WakeScope
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.PoliticasScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.DashboardScreen
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.EditAccountScreen
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.EditAccountScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.HomeScreen
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.LoginScreen
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.LoginScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.ChatsScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.GestionScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.PersonalizationScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.RankingScreen
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.RegisterScreen
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.RegisterScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.SoporteScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.SettingsScreen
 import com.cecapi.app.feature.modulo2_asistentevoz.VoiceAssistantScreen

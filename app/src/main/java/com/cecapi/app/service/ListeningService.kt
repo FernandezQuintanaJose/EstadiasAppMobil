@@ -20,7 +20,7 @@ import com.cecapi.app.core.voice.AssistantMode
 import com.cecapi.app.core.voice.DeviceSettings
 import com.cecapi.app.core.voice.VoiceEngine
 import com.cecapi.app.core.voice.WakeWordController
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.ServicioDeCuentas
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.ServicioDeCuentas
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope

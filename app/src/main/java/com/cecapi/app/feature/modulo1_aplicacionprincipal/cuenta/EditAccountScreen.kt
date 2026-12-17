@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardActions
@@ -43,6 +42,8 @@ import com.cecapi.app.core.ui.ScreenTopBar
 import com.cecapi.app.core.ui.TarjetaLectura
 import com.cecapi.app.core.util.PasswordRules
 import com.cecapi.app.core.voice.VoiceState
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.RolUsuario
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.UsuarioEntity
 
 /**
  * Cuenta: "¿Cómo me ven?", editar los datos, institución, cerrar sesión y, hasta abajo, borrar la cuenta.
