@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.soporte
 import com.cecapi.app.core.ui.iluminable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

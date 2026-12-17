@@ -70,6 +70,8 @@ import com.cecapi.app.core.ui.voiceHint
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.IncidenciaEntity
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.RolUsuario
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioEntity
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.soporte.FichaPersona
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.soporte.PermisosFicha
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

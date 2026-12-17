@@ -16,7 +16,7 @@ import com.cecapi.app.core.voice.VoiceText
 import android.content.Context
 import android.view.accessibility.AccessibilityManager
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.CommandCatalog
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.ManualDeUso
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.soporte.ManualDeUso
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.SessionCommands
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.ServicioDeCuentas
 import dagger.hilt.android.qualifiers.ApplicationContext

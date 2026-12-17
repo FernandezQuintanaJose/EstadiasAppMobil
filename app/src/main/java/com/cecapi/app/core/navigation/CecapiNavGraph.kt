@@ -24,7 +24,7 @@ import com.cecapi.app.feature.modulo1_aplicacionprincipal.GestionScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.ajustes.PersonalizationScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.ranking.RankingScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.RegisterScreen
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.SoporteScreen
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.soporte.SoporteScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.ajustes.SettingsScreen
 import com.cecapi.app.feature.modulo2_asistentevoz.VoiceAssistantScreen
 import com.cecapi.app.feature.modulo3_asistenteinteligente.AiAssistantScreen
