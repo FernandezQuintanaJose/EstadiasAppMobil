@@ -25,7 +25,7 @@ import com.cecapi.app.feature.modulo6_aprendizaje.ResultadoEjercicioDao
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.ConfiguracionUsuarioDao
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.CambioCuentaDao
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.IncidenciaDao
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.RankingDao
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.ranking.RankingDao
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.PermisosModuloDao
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.RolUsuario
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioDao

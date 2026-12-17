@@ -37,7 +37,7 @@ import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.CambioCuentaEnt
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.IncidenciaDao
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.IncidenciaEntity
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.PermisosModuloDao
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.RankingDao
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.ranking.RankingDao
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.PermisosModuloEntity
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioDao
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioEntity

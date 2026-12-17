@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.ranking
 import androidx.room.Dao
 import androidx.room.Query
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.UsuarioDao

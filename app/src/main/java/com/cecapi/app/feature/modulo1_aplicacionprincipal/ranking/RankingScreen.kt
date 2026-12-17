@@ -1,5 +1,4 @@
-package com.cecapi.app.feature.modulo1_aplicacionprincipal
-
+package com.cecapi.app.feature.modulo1_aplicacionprincipal.ranking
 import androidx.activity.compose.BackHandler
 import com.cecapi.app.core.ui.iluminable
 import androidx.compose.foundation.background

@@ -22,7 +22,7 @@ import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.LoginScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.chats.ChatsScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.GestionScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.ajustes.PersonalizationScreen
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.RankingScreen
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.ranking.RankingScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.RegisterScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.SoporteScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.ajustes.SettingsScreen
