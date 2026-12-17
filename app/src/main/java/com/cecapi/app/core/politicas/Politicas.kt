@@ -14,7 +14,7 @@ data class ParteDePolitica(val titulo: String, val parrafos: List<String>) {
  */
 object Politicas {
     // politicas:inicio version (sale de PaginaAsistenteCECAPI/politicas/politicas.json con "node politicas/generar.mjs"; no editar a mano)
-    const val VERSION = "2026-11-30-final"
+    const val VERSION = "2026-12-17"
     // politicas:fin version
 
     /** Todas las partes, numeradas, para leerlas de corrido en voz alta. */
@@ -51,6 +51,7 @@ object Politicas {
                 "Las preguntas que escribes o dices y las respuestas que recibes.",
                 "La fecha en que aceptas estas políticas y la versión que aceptaste.",
                 "Cuántas preguntas haces al día, para repartir el uso entre todas las personas.",
+                "La dirección IP de tu conexión, para limitar cuántas peticiones se hacen por minuto.",
                 "En la app para Android, si activas el servicio de accesibilidad de ALIA, la app puede leer el contenido de la pantalla y tomar una captura temporal para leer su texto o describirla en voz alta. Esa captura se analiza en el teléfono, no se guarda y no se envía al servidor.",
             ),
         ),
@@ -81,7 +82,7 @@ object Politicas {
             "Cuánto tiempo guardamos los datos",
             listOf(
                 "Tu cuenta se conserva hasta que la elimines o nos lo pidas.",
-                "Los datos de tus conversaciones se borran después de 90 días.",
+                "El servidor está configurado para no guardar el texto de las preguntas ni de las respuestas. Sí guarda datos de uso de tus conversaciones, como la fecha y el servicio de inteligencia artificial que contestó, y los borra después de 90 días.",
                 "Desde el asistente puedes borrar tus chats guardados y eliminar tu cuenta con todos tus datos.",
             ),
         ),
