@@ -14,7 +14,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.compose.runtime.remember
 import com.cecapi.app.core.ui.WakeScope
-import com.cecapi.app.feature.modulo1_aplicacionprincipal.PoliticasScreen
+import com.cecapi.app.feature.modulo1_aplicacionprincipal.politicas.PoliticasScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.DashboardScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.cuenta.EditAccountScreen
 import com.cecapi.app.feature.modulo1_aplicacionprincipal.inicio.HomeScreen
