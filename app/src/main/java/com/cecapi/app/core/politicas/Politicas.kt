@@ -6,17 +6,22 @@ data class ParteDePolitica(val titulo: String, val parrafos: List<String>) {
 }
 
 /**
- * Políticas de uso y privacidad. BORRADOR del 27 nov 2026, a revisar por un asesor legal. El texto es
- * el mismo de PaginaAsistenteCECAPI/politicas.html: si cambia allá, cambiarlo aquí y subir [VERSION]
- * (quien ya aceptó tendrá que aceptar de nuevo). Lo que va entre corchetes está pendiente de CECAPI.
+ * Políticas de uso y privacidad. BORRADOR, a revisar por un asesor legal. El texto y [VERSION] salen
+ * de PaginaAsistenteCECAPI/politicas/politicas.json, la fuente única para la página y las dos apps: se
+ * cambian allá y se copian aquí con "node politicas/generar.mjs" (solo reescribe lo que está entre las
+ * marcas politicas:inicio y politicas:fin). Subir la versión hace que quien ya aceptó tenga que
+ * aceptar de nuevo.
  */
 object Politicas {
+    // politicas:inicio version (sale de PaginaAsistenteCECAPI/politicas/politicas.json con "node politicas/generar.mjs"; no editar a mano)
     const val VERSION = "2026-11-30-final"
+    // politicas:fin version
 
     /** Todas las partes, numeradas, para leerlas de corrido en voz alta. */
     fun textoCompletoParaVoz(): String =
         partes.mapIndexed { i, p -> "Parte ${i + 1} de ${partes.size}. ${p.textoParaVoz}" }.joinToString(" ")
 
+    // politicas:inicio partes (sale de PaginaAsistenteCECAPI/politicas/politicas.json con "node politicas/generar.mjs"; no editar a mano)
     val partes: List<ParteDePolitica> = listOf(
         ParteDePolitica(
             "Qué es el asistente",
@@ -101,6 +106,7 @@ object Politicas {
     )
 
     private val titulosDeTerminos = setOf("Qué es el asistente", "Tu cuenta", "Límites del asistente", "Cambios a estas políticas")
+    // politicas:fin partes
 
     /** Las mismas partes, separadas para leerlas con dos botones. */
     val terminos: List<ParteDePolitica> get() = partes.filter { it.titulo in titulosDeTerminos }
